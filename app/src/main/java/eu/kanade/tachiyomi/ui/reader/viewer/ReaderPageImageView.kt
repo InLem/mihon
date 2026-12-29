@@ -227,7 +227,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
         pageView?.let {
             when (it) {
                 is SubsamplingScaleImageView -> it.recycle()
-                is AppCompatImageView -> it.dispose()
+                is AppCompatImageView -> {
+                    // Stop animated drawables before cancelling their Coil request and releasing the view.
+                    (it.drawable as? Animatable)?.stop()
+                    it.dispose()
+                }
                 is WebtoonStripImageView -> it.recycle()
             }
             it.isVisible = false
