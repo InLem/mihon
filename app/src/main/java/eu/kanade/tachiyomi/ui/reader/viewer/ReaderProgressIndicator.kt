@@ -75,6 +75,11 @@ class ReaderProgressIndicator @JvmOverloads constructor(
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        startRotationIfNeeded()
+    }
+
     override fun onDetachedFromWindow() {
         rotationAnimator.cancel()
         indicator.rotation = 0f
