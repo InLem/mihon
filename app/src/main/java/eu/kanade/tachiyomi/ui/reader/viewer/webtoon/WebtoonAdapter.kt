@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.util.system.createReaderThemeContext
+import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 
 /**
  * RecyclerView Adapter used by this [viewer] to where [ViewerChapters] updates are posted.
@@ -89,6 +90,16 @@ class WebtoonAdapter(
             is WebtoonPageHolder -> holder.bind(item as ReaderPage)
             is WebtoonTransitionHolder -> holder.bind(item as ChapterTransition)
         }
+    }
+
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        (holder as? WebtoonPageHolder)?.setAnimationPlaying(holder.itemView.isVisibleOnScreen())
+    }
+
+    override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
+        (holder as? WebtoonPageHolder)?.setAnimationPlaying(false)
+        super.onViewDetachedFromWindow(holder)
     }
 
     /**
