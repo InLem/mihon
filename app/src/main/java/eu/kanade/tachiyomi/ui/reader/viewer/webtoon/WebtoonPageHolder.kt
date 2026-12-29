@@ -24,6 +24,8 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okio.Buffer
+import okio.buffer
+import okio.source
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 
@@ -183,12 +185,22 @@ class WebtoonPageHolder(
         val streamFn = page?.stream ?: return
 
         try {
-            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
-            // Splitting and merging decode the image, which is CPU work
-            val (source, isAnimated) = withContext(Dispatchers.Default) {
-                val source = viewer.simpleLongStrip.page.processStripImage(buffer)
-                val isAnimated = ImageUtil.isAnimatedAndSupported(source)
-                Pair(source, isAnimated)
+            // Avoid retaining a second full copy of large animated files in the Java heap.
+            val rawSource = withContext(Dispatchers.IO) { streamFn().source().buffer() }
+            val isAnimated = withContext(Dispatchers.Default) {
+                ImageUtil.isAnimatedAndSupported(rawSource)
+            }
+            val source = if (isAnimated) {
+                // Do not run static-image strip processing on an animation; pass its stream to Coil.
+                rawSource
+            } else {
+                val buffer = withContext(Dispatchers.IO) {
+                    Buffer().readFrom(rawSource.inputStream()).also { rawSource.close() }
+                }
+                // Splitting and merging decode the image, which is CPU work.
+                withContext(Dispatchers.Default) {
+                    viewer.simpleLongStrip.page.processStripImage(buffer)
+                }
             }
             withContext(Dispatchers.Main) {
                 frame.setImage(
