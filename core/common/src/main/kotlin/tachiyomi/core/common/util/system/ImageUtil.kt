@@ -70,11 +70,29 @@ object ImageUtil {
         return type?.extension ?: "jpg"
     }
 
+    /**
+     * GIF has a fixed six-byte signature. Detect it without opening the native image decoder:
+     * ImageDecoder.open() creates native decoder state just to identify the format, which is
+     * wasteful when the reader performs this check for every page in a long Webtoon.
+     */
+    fun isGif(source: BufferedSource): Boolean {
+        return try {
+            val peek = source.peek()
+            if (!peek.request(6)) return false
+            val header = peek.readByteArray(6)
+            header.contentEquals("GIF87a".encodeToByteArray()) ||
+                header.contentEquals("GIF89a".encodeToByteArray())
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun isAnimatedAndSupported(source: BufferedSource): Boolean {
+        if (isGif(source)) return true
+
         return try {
             val type = findImageType(source.peek().inputStream()) ?: return false
             when (type) {
-                ImageType.GIF -> true
                 ImageType.WEBP, ImageType.HEIF -> {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
                     ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
