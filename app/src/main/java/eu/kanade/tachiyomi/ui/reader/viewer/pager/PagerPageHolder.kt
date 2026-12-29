@@ -18,6 +18,8 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okio.Buffer
+import okio.buffer
+import okio.source
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 
@@ -143,19 +145,35 @@ class PagerPageHolder(
         val streamFn = page.stream ?: return
 
         try {
-            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
-            // Splitting, merging and sampling the background decode the image, which is CPU work
-            val (source, isAnimated, background) = withContext(Dispatchers.Default) {
-                val source = viewer.simplePaged.processPagedImage(item, buffer, viewer is L2RPagerViewer) {
-                    viewer.onPageSplit(item, it)
+            // Keep animated pages streaming: copying the entire compressed GIF into a Buffer
+            // duplicates its bytes in the app heap while Coil is preparing the animation.
+            val rawSource = withContext(Dispatchers.IO) { streamFn().source().buffer() }
+            val isAnimated = withContext(Dispatchers.Default) {
+                ImageUtil.isAnimatedAndSupported(rawSource)
+            }
+            val pageSource = if (isAnimated) {
+                rawSource
+            } else {
+                withContext(Dispatchers.IO) {
+                    Buffer().readFrom(rawSource.inputStream()).also { rawSource.close() }
                 }
-                val isAnimated = ImageUtil.isAnimatedAndSupported(source)
+            }
+            // Splitting, merging and sampling the background decode the image, which is CPU work.
+            // Animated images stay untouched so their animation and original resolution are preserved.
+            val (source, background) = withContext(Dispatchers.Default) {
+                val source = if (isAnimated) {
+                    pageSource
+                } else {
+                    viewer.simplePaged.processPagedImage(item, pageSource, viewer is L2RPagerViewer) {
+                        viewer.onPageSplit(item, it)
+                    }
+                }
                 val background = if (!isAnimated && viewer.general.automaticBackground) {
                     ImageUtil.chooseBackground(context, source.peek().inputStream())
                 } else {
                     null
                 }
-                Triple(source, isAnimated, background)
+                source to background
             }
             withContext(Dispatchers.Main) {
                 setImage(
