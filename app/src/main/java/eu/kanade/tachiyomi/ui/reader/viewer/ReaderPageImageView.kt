@@ -221,6 +221,19 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Starts or pauses the animated page according to whether it is currently visible.
+     * Webtoon pages outside the viewport must not keep decoding animation frames.
+     */
+    fun setAnimationPlaying(playing: Boolean) {
+        val drawable = (pageView as? AppCompatImageView)?.drawable as? Animatable ?: return
+        if (playing) {
+            drawable.start()
+        } else {
+            drawable.stop()
+        }
+    }
+
     fun recycle() {
         stripRequest?.dispose()
         stripRequest = null
@@ -471,7 +484,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 onSuccess = { result ->
                     val drawable = result.asDrawable(context.resources)
                     setImageDrawable(drawable)
-                    (drawable as? Animatable)?.start()
+                    (drawable as? Animatable)?.let {
+                        if (isVisibleOnScreen()) it.start() else it.stop()
+                    }
                     isVisible = true
                     this@ReaderPageImageView.onImageLoaded()
                 },
