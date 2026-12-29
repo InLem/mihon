@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
+import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import mihon.app.di.appGraph
@@ -112,6 +113,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     onScrolled()
+                    updateAnimationPlayback()
                     tracker.onScrolledBy(
                         dy = dy.toFloat(),
                         firstVisible = layoutManager.findFirstVisibleItemPosition(),
@@ -254,6 +256,18 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 
     private fun onScrolled(pos: Int? = null) {
         tracker.onScrolled(pos ?: layoutManager.findLastEndVisibleItemPosition())
+    }
+
+    /**
+     * Only animate GIFs that intersect the actual screen. Extra layout space and RecyclerView's
+     * item cache can otherwise leave several off-screen animations decoding in the background.
+     */
+    private fun updateAnimationPlayback() {
+        for (index in 0 until recycler.childCount) {
+            val child = recycler.getChildAt(index) ?: continue
+            val holder = recycler.getChildViewHolder(child) as? WebtoonPageHolder ?: continue
+            holder.setAnimationPlaying(child.isVisibleOnScreen())
+        }
     }
 
     /**
