@@ -233,6 +233,13 @@ class WebtoonPageHolder(
     /**
      * Called when the image is decoded and going to be displayed.
      */
+    /**
+     * Controls GIF playback while this page is attached to the webtoon reader.
+     */
+    fun setAnimationPlaying(playing: Boolean) {
+        frame.setAnimationPlaying(playing)
+    }
+
     private fun onImageDecoded() {
         progressContainer.isVisible = false
         removeErrorLayout()
