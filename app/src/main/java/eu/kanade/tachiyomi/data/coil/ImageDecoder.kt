@@ -169,6 +169,10 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
         }
 
         private fun isApplicable(source: BufferedSource): Boolean {
+            // GIF is handled by Coil's animated decoder. Avoid creating a native decoder merely
+            // to reject it here; GIF detection is a cheap signature check in ImageUtil.
+            if (ImageUtil.isGif(source)) return false
+
             val type = source.peek().inputStream().use {
                 ImageUtil.findImageType(it)
             }
