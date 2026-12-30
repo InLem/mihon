@@ -709,7 +709,7 @@
       <!-- About section -->
     <string name="website">Website</string>
     <string name="custom_build_changes_title">Changes in this build</string>
-    <string name="custom_build_changes_summary">GIF memory optimization: identify GIF files from their header to avoid repeated native decoder probes; improve animation pausing, resource cleanup, and cache handling while preserving image quality, zooming, panning, and animation. Adds Intent automation so tools such as MacroDroid can trigger a library update check. Uses the separate app ID app.mihon.mod, so it can be installed alongside the official Mihon app.</string>
+    <string name="custom_build_changes_summary">• GIF memory optimization: identify GIF files from their header to avoid repeated native decoder probes; improve animation pausing, resource cleanup, and cache handling while preserving image quality, zooming, panning, and animation.\n• Intent automation: tools such as MacroDroid can trigger a library update check.\n• Separate app ID: app.mihon.mod, allowing installation alongside the official Mihon app.</string>
     <string name="intent_automation_title">Intent automation</string>
     <string name="intent_automation_summary">Starts an update check for the entire library. This is an Activity Intent, not a Broadcast. Tap each item below to copy its value individually.</string>
     <string name="intent_action_title">Action</string>
