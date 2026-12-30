@@ -79,7 +79,7 @@ class ReleaseServiceImpl(
             version = "Actions #${latestRun.id}",
             info = "Modified Mihon build\nCommit: ${latestRun.headSha.take(7)}\nWorkflow run: #${latestRun.runNumber}",
             releaseLink = latestRun.htmlUrl,
-            downloadLink = APK_DOWNLOAD_URL,
+            downloadLink = "$APK_DOWNLOAD_URL?sha=${latestRun.headSha}",
             buildId = latestRun.id.toString(),
             commitSha = latestRun.headSha,
         )
