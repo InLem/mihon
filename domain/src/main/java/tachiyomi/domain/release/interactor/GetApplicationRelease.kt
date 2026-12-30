@@ -11,13 +11,24 @@ class GetApplicationRelease(
     suspend fun await(arguments: Arguments): Result {
         val release = service.latest(arguments) ?: return Result.NoNewUpdate
 
-        // Check if latest version is different from current version
-        val isNewVersion = isNewVersion(
-            arguments.isNightly,
-            arguments.commitCount,
-            arguments.versionName,
-            release.version,
-        )
+        // Custom builds are compared by GitHub Actions run ID, with commit SHA as a fallback.
+        val isNewVersion = if (arguments.repository == CUSTOM_BUILD_REPOSITORY) {
+            val latestBuildId = release.buildId.toLongOrNull()
+            val installedBuildId = arguments.buildRunId.toLongOrNull()
+            if (latestBuildId != null && installedBuildId != null) {
+                latestBuildId > installedBuildId
+            } else {
+                release.commitSha.isNotBlank() &&
+                    !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
+            }
+        } else {
+            isNewVersion(
+                arguments.isNightly,
+                arguments.commitCount,
+                arguments.versionName,
+                release.version,
+            )
+        }
         return when {
             isNewVersion -> Result.NewUpdate(release)
             else -> Result.NoNewUpdate
@@ -61,7 +72,13 @@ class GetApplicationRelease(
         val versionName: String,
         val repository: String,
         val forceCheck: Boolean = false,
+        val commitSha: String = "",
+        val buildRunId: String = "",
     )
+
+    companion object {
+        const val CUSTOM_BUILD_REPOSITORY = "InLem/mihon"
+    }
 
     sealed interface Result {
         data class NewUpdate(val release: Release) : Result
