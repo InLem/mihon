@@ -148,12 +148,12 @@ fun AboutScreen() {
 
             item {
                 TextPreferenceWidget(
-                    title = stringResource(MR.strings.intent_activity_title),
-                    subtitle = "eu.kanade.tachiyomi.ui.main.MainActivity",
+                    title = stringResource(MR.strings.intent_receiver_title),
+                    subtitle = "eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver",
                     onPreferenceClick = {
                         context.copyToClipboard(
-                            "Intent Activity",
-                            "eu.kanade.tachiyomi.ui.main.MainActivity",
+                            "Intent Receiver",
+                            "eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver",
                         )
                     },
                 )
@@ -166,7 +166,7 @@ fun AboutScreen() {
                     onPreferenceClick = {
                         context.copyToClipboard(
                             "Intent ADB command",
-                            "adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
+                            "adb shell am broadcast -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES -n app.mihon.mod/eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver",
                         )
                     },
                 )
