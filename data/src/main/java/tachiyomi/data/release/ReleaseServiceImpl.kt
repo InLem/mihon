@@ -69,6 +69,7 @@ class ReleaseServiceImpl(
         val latestRun = workflowRuns.workflowRuns.firstOrNull { run ->
             run.path == BUILD_WORKFLOW_PATH &&
                 run.headBranch == CUSTOM_BUILD_BRANCH &&
+                run.event == "push" &&
                 run.headRepository?.fullName == GetApplicationRelease.CUSTOM_BUILD_REPOSITORY &&
                 run.status == "completed" &&
                 run.conclusion == "success"
@@ -130,6 +131,7 @@ class ReleaseServiceImpl(
         val headSha: String,
         val status: String,
         val conclusion: String?,
+        val event: String,
         @SerialName("html_url")
         val htmlUrl: String,
         @SerialName("head_repository")
