@@ -62,7 +62,7 @@
 
             <!-- External automation: start checking manga updates -->
             <intent-filter>
-                <action android:name="app.mihon.gifmemory.action.CHECK_LIBRARY_UPDATES" />
+                <action android:name="app.mihon.mod.action.CHECK_LIBRARY_UPDATES" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
