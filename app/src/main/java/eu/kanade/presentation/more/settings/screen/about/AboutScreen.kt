@@ -105,17 +105,53 @@ fun AboutScreen() {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.intent_automation_title),
                     subtitle = stringResource(MR.strings.intent_automation_summary),
+                )
+            }
+
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.intent_action_title),
+                    subtitle = "app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
                     onPreferenceClick = {
                         context.copyToClipboard(
-                            "Intent automation",
-                            """
-                                |Action: app.mihon.mod.action.CHECK_LIBRARY_UPDATES
-                                |Package: app.mihon.mod
-                                |Activity: eu.kanade.tachiyomi.ui.main.MainActivity
-                                |
-                                |ADB:
-                                |adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES
-                            """.trimMargin(),
+                            "Intent Action",
+                            "app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
+                        )
+                    },
+                )
+            }
+
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.intent_package_title),
+                    subtitle = "app.mihon.mod",
+                    onPreferenceClick = {
+                        context.copyToClipboard("Intent Package", "app.mihon.mod")
+                    },
+                )
+            }
+
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.intent_activity_title),
+                    subtitle = "eu.kanade.tachiyomi.ui.main.MainActivity",
+                    onPreferenceClick = {
+                        context.copyToClipboard(
+                            "Intent Activity",
+                            "eu.kanade.tachiyomi.ui.main.MainActivity",
+                        )
+                    },
+                )
+            }
+
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.intent_adb_title),
+                    subtitle = stringResource(MR.strings.intent_adb_summary),
+                    onPreferenceClick = {
+                        context.copyToClipboard(
+                            "Intent ADB command",
+                            "adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
                         )
                     },
                 )
