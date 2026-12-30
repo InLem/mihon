@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -88,3 +88,23 @@ jobs:
         with:
           name: mapping-${{ github.sha }}
           path: app/build/outputs/mapping/release
+
+      - name: Publish APK for in-app updates
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/gif-memory-optimization'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          publish_dir="$RUNNER_TEMP/apk-download"
+          mkdir -p "$publish_dir"
+          cd "$publish_dir"
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-arm64-v8a-release.apk" ./app-arm64-v8a-release.apk
+          git add app-arm64-v8a-release.apk
+          git commit -m "Publish Mihon APK for in-app updater"
+          git branch -M apk-downloads
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth_header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth_header" push --force origin apk-downloads
