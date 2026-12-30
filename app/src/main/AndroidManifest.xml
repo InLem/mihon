@@ -60,12 +60,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- External automation: start checking manga updates -->
-            <intent-filter>
-                <action android:name="app.mihon.mod.action.CHECK_LIBRARY_UPDATES" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-
             <!-- Legacy deeplink to add extension store -->
             <intent-filter android:label="@string/action_addExtensionStore">
                 <action android:name="android.intent.action.VIEW" />
@@ -220,6 +214,15 @@
         <receiver
             android:name=".data.notification.NotificationReceiver"
             android:exported="false" />
+
+        <!-- External automation: trigger a library update check without opening an Activity -->
+        <receiver
+            android:name=".data.library.LibraryUpdateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="app.mihon.mod.action.CHECK_LIBRARY_UPDATES" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".extension.util.ExtensionInstallService"
