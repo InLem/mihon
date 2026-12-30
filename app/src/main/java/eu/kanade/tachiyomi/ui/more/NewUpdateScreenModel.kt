@@ -13,6 +13,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -33,6 +34,9 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.zip.ZipInputStream
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -89,6 +93,7 @@ class NewUpdateScreenModel(
             var lastTick: TimeMark? = null
 
             override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
+                if (contentLength <= 0L) return
                 val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt()
                 val sinceLastTick = lastTick?.elapsedNow() ?: Duration.INFINITE
                 if (progress > savedProgress && sinceLastTick > 200.milliseconds) {
@@ -100,7 +105,48 @@ class NewUpdateScreenModel(
         }
 
         val response = network.client.newCachelessCallWithProgress(GET(downloadLink), progressListener).awaitSuccess()
-        response.body.source().saveTo(apkFile)
+        response.use {
+            if (downloadLink.contains("/actions/artifacts/")) {
+                extractApkFromArtifact(it.body.byteStream())
+            } else {
+                it.body.source().saveTo(apkFile)
+            }
+        }
+
+        val downloadedPackage = context.packageManager
+            .getPackageArchiveInfo(apkFile.absolutePath, 0)
+            ?.packageName
+        if (downloadedPackage != BuildConfig.APPLICATION_ID) {
+            apkFile.delete()
+            throw IOException("Downloaded APK does not match this Mihon modified app.")
+        }
+    }
+
+    private fun extractApkFromArtifact(input: java.io.InputStream) {
+        ZipInputStream(input).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory && entry.name.endsWith("app-arm64-v8a-release.apk")) {
+                    FileOutputStream(apkFile).use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var totalBytes = 0L
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count == -1) break
+                            totalBytes += count
+                            if (totalBytes > MAX_APK_SIZE_BYTES) {
+                                throw IOException("Downloaded APK is larger than the allowed size.")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                    return
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+        throw IOException("The GitHub Actions artifact does not contain the expected arm64 APK.")
     }
 
     fun skipUpdate(versionName: String) {
@@ -122,6 +168,10 @@ class NewUpdateScreenModel(
         val downloadProgress: Int = 0,
         val stage: Stage = Stage.Available,
     )
+
+    private companion object {
+        const val MAX_APK_SIZE_BYTES = 200L * 1024 * 1024
+    }
 
     enum class Stage {
         Available,
