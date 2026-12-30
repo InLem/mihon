@@ -28,7 +28,6 @@ class GetApplicationRelease(
                             arguments.commitSha.isBlank() ||
                                 !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
                             )
-                        )
                 }
             }
         } else {
