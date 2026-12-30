@@ -36,7 +36,7 @@ import tachiyomi.core.common.util.system.logcat
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -63,6 +63,9 @@ class NewUpdateScreenModel(
 
     private val apkFile: File
         get() = File(context.externalCacheDir, "update.apk")
+
+    private val artifactFile: File
+        get() = File(context.cacheDir, "update-artifact.zip")
 
     private var downloadJob: Job? = null
 
@@ -107,7 +110,9 @@ class NewUpdateScreenModel(
         val response = network.client.newCachelessCallWithProgress(GET(downloadLink), progressListener).awaitSuccess()
         response.use {
             if (downloadLink.contains("/actions/artifacts/")) {
-                extractApkFromArtifact(it.body.byteStream())
+                artifactFile.delete()
+                it.body.source().saveTo(artifactFile)
+                extractApkFromArtifact()
             } else {
                 it.body.source().saveTo(apkFile)
             }
@@ -122,31 +127,36 @@ class NewUpdateScreenModel(
         }
     }
 
-    private fun extractApkFromArtifact(input: java.io.InputStream) {
-        ZipInputStream(input).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory && entry.name.endsWith("app-arm64-v8a-release.apk")) {
+    private fun extractApkFromArtifact() {
+        try {
+            ZipFile(artifactFile).use { zip ->
+                val entry = zip.entries().asSequence().firstOrNull {
+                    !it.isDirectory && it.name.substringAfterLast('/') == "app-arm64-v8a-release.apk"
+                } ?: throw IOException("The GitHub Actions ZIP does not contain the expected arm64 APK.")
+
+                if (entry.size > MAX_APK_SIZE_BYTES) {
+                    throw IOException("The downloaded APK is larger than the allowed size.")
+                }
+
+                zip.getInputStream(entry).use { input ->
                     FileOutputStream(apkFile).use { output ->
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                         var totalBytes = 0L
                         while (true) {
-                            val count = zip.read(buffer)
+                            val count = input.read(buffer)
                             if (count == -1) break
                             totalBytes += count
                             if (totalBytes > MAX_APK_SIZE_BYTES) {
-                                throw IOException("Downloaded APK is larger than the allowed size.")
+                                throw IOException("The downloaded APK is larger than the allowed size.")
                             }
                             output.write(buffer, 0, count)
                         }
                     }
-                    return
                 }
-                zip.closeEntry()
-                entry = zip.nextEntry
             }
+        } finally {
+            artifactFile.delete()
         }
-        throw IOException("The GitHub Actions artifact does not contain the expected arm64 APK.")
     }
 
     fun skipUpdate(versionName: String) {
