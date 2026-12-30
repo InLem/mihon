@@ -19,7 +19,8 @@ class GetApplicationRelease(
                 latestBuildId > installedBuildId
             } else {
                 release.commitSha.isNotBlank() &&
-                    !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
+                    (arguments.commitSha.isBlank() ||
+                        !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true))
             }
         } else {
             isNewVersion(
