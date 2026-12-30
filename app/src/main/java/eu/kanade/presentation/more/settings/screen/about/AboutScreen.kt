@@ -105,6 +105,19 @@ fun AboutScreen() {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.intent_automation_title),
                     subtitle = stringResource(MR.strings.intent_automation_summary),
+                    onPreferenceClick = {
+                        context.copyToClipboard(
+                            "Intent automation",
+                            """
+                                |Action: app.mihon.mod.action.CHECK_LIBRARY_UPDATES
+                                |Package: app.mihon.mod
+                                |Activity: eu.kanade.tachiyomi.ui.main.MainActivity
+                                |
+                                |ADB:
+                                |adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES
+                            """.trimMargin(),
+                        )
+                    },
                 )
             }
 
