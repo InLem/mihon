@@ -13,22 +13,16 @@ class GetApplicationRelease(
 
         // Custom builds are compared by GitHub Actions run ID, with commit SHA as a fallback.
         val isNewVersion = if (arguments.repository == CUSTOM_BUILD_REPOSITORY) {
-            // TEMPORARY: allow the About screen's forced check to exercise the in-app APK download/install flow.
-            // Remove this override after the user completes the updater test.
-            if (arguments.forceCheck) {
-                true
+            val latestBuildId = release.buildId.toLongOrNull()
+            val installedBuildId = arguments.buildRunId.toLongOrNull()
+            if (latestBuildId != null && installedBuildId != null) {
+                latestBuildId > installedBuildId
             } else {
-                val latestBuildId = release.buildId.toLongOrNull()
-                val installedBuildId = arguments.buildRunId.toLongOrNull()
-                if (latestBuildId != null && installedBuildId != null) {
-                    latestBuildId > installedBuildId
-                } else {
-                    release.commitSha.isNotBlank() &&
-                        (
-                            arguments.commitSha.isBlank() ||
-                                !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
-                            )
-                }
+                release.commitSha.isNotBlank() &&
+                    (
+                        arguments.commitSha.isBlank() ||
+                            !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
+                        )
             }
         } else {
             isNewVersion(
