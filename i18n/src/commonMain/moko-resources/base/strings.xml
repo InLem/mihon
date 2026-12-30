@@ -711,7 +711,7 @@
     <string name="custom_build_changes_title">Changes in this build</string>
     <string name="custom_build_changes_summary">GIF memory optimization: identify GIF files from their header to avoid repeated native decoder probes; improve animation pausing, resource cleanup, and cache handling. GIF image quality, zooming, panning, and animation are preserved. Uses the separate app ID app.mihon.mod, so it can be installed alongside the official Mihon app.</string>
     <string name="intent_automation_title">Intent automation</string>
-    <string name="intent_automation_summary">Starts an update check for the entire library. This is an Activity Intent, not a Broadcast. Action: app.mihon.mod.action.CHECK_LIBRARY_UPDATES. Package: app.mihon.mod. Activity: eu.kanade.tachiyomi.ui.main.MainActivity. ADB: adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES</string>
+    <string name="intent_automation_summary">Starts an update check for the entire library. This is an Activity Intent, not a Broadcast. Tap this item to copy the complete configuration and ADB command.</string>
     <string name="version">Version</string>
     <string name="whats_new">What\'s new</string>
     <string name="licenses">Open source licenses</string>
