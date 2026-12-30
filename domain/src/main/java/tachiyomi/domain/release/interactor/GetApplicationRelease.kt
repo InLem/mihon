@@ -19,14 +19,15 @@ class GetApplicationRelease(
                 true
             } else {
                 val latestBuildId = release.buildId.toLongOrNull()
-            val installedBuildId = arguments.buildRunId.toLongOrNull()
-            if (latestBuildId != null && installedBuildId != null) {
-                latestBuildId > installedBuildId
-            } else {
-                release.commitSha.isNotBlank() &&
-                    (
-                        arguments.commitSha.isBlank() ||
-                            !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
+                val installedBuildId = arguments.buildRunId.toLongOrNull()
+                if (latestBuildId != null && installedBuildId != null) {
+                    latestBuildId > installedBuildId
+                } else {
+                    release.commitSha.isNotBlank() &&
+                        (
+                            arguments.commitSha.isBlank() ||
+                                !release.commitSha.startsWith(arguments.commitSha, ignoreCase = true)
+                            )
                         )
                 }
             }
