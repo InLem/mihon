@@ -96,6 +96,20 @@ fun AboutScreen() {
 
             item {
                 TextPreferenceWidget(
+                    title = stringResource(MR.strings.custom_build_changes_title),
+                    subtitle = stringResource(MR.strings.custom_build_changes_summary),
+                )
+            }
+
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.intent_automation_title),
+                    subtitle = stringResource(MR.strings.intent_automation_summary),
+                )
+            }
+
+            item {
+                TextPreferenceWidget(
                     title = stringResource(MR.strings.version),
                     // Keyed on the system 12/24h setting, which can change while the app is backgrounded.
                     // Date/time prefs only change in Appearance, which recreates this screen on return.
