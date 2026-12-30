@@ -35,7 +35,7 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "app.mihon.gifmemory"
+        applicationId = "app.mihon.mod"
 
         versionCode = 41
         versionName = "0.21.3"
