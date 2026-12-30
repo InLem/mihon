@@ -120,7 +120,6 @@ fun AboutScreen() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    HorizontalDivider()
                 }
             }
 
@@ -170,6 +169,12 @@ fun AboutScreen() {
                             "adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
                         )
                     },
+                )
+            }
+
+            item {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
 
