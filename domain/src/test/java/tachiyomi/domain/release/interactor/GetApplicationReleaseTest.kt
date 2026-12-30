@@ -96,6 +96,7 @@ class GetApplicationReleaseTest {
 
         result shouldBe GetApplicationRelease.Result.NoNewUpdate
     }
+
     @Test
     fun `When custom build run is newer expect new update`() = runTest {
         val release = Release(
@@ -151,5 +152,4 @@ class GetApplicationReleaseTest {
 
         result shouldBe GetApplicationRelease.Result.NoNewUpdate
     }
-
 }
