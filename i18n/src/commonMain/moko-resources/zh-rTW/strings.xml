@@ -119,9 +119,9 @@
     <string name="pref_clear_cookies">清除 Cookie</string>
     <string name="pref_clear_database">清除資料庫</string>
     <string name="custom_build_changes_title">此改版的修改內容</string>
-    <string name="custom_build_changes_summary">GIF 記憶體最佳化：透過 GIF 標頭辨識格式，避免重複呼叫原生解碼器；改善動畫暫停、資源釋放與快取管理。保留 GIF 原始畫質、縮放、平移及動畫。使用獨立套件 ID app.mihon.gifmemory，可與官方 Mihon 同時安裝。</string>
+    <string name="custom_build_changes_summary">GIF 記憶體最佳化：透過 GIF 標頭辨識格式，避免重複呼叫原生解碼器；改善動畫暫停、資源釋放與快取管理。保留 GIF 原始畫質、縮放、平移及動畫。使用獨立套件 ID app.mihon.mod，可與官方 Mihon 同時安裝。</string>
     <string name="intent_automation_title">Intent 自動化呼叫</string>
-    <string name="intent_automation_summary">用途：啟動整個書架的漫畫更新檢查。這是 Activity Intent，不是 Broadcast。Action：app.mihon.gifmemory.action.CHECK_LIBRARY_UPDATES。Package：app.mihon.gifmemory。Activity：eu.kanade.tachiyomi.ui.main.MainActivity。ADB 指令：adb shell am start -n app.mihon.gifmemory/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.gifmemory.action.CHECK_LIBRARY_UPDATES</string>
+    <string name="intent_automation_summary">用途：啟動整個書架的漫畫更新檢查。這是 Activity Intent，不是 Broadcast。Action：app.mihon.mod.action.CHECK_LIBRARY_UPDATES。Package：app.mihon.mod。Activity：eu.kanade.tachiyomi.ui.main.MainActivity。ADB 指令：adb shell am start -n app.mihon.mod/eu.kanade.tachiyomi.ui.main.MainActivity -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES</string>
     <string name="version">版本</string>
     <string name="password">密碼</string>
     <string name="login">登入</string>
