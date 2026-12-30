@@ -96,4 +96,60 @@ class GetApplicationReleaseTest {
 
         result shouldBe GetApplicationRelease.Result.NoNewUpdate
     }
+    @Test
+    fun `When custom build run is newer expect new update`() = runTest {
+        val release = Release(
+            "Actions #200",
+            "info",
+            "https://github.com/InLem/mihon/actions/runs/200",
+            "https://api.github.com/repos/InLem/mihon/actions/artifacts/1/zip",
+            buildId = "200",
+            commitSha = "newcommit",
+        )
+
+        coEvery { releaseService.latest(any()) } returns release
+
+        val result = getApplicationRelease.await(
+            GetApplicationRelease.Arguments(
+                isFoss = false,
+                isNightly = false,
+                commitCount = 0,
+                versionName = "0.21.3",
+                repository = GetApplicationRelease.CUSTOM_BUILD_REPOSITORY,
+                commitSha = "oldcommit",
+                buildRunId = "100",
+            ),
+        )
+
+        result shouldBe GetApplicationRelease.Result.NewUpdate(release)
+    }
+
+    @Test
+    fun `When custom build run is current expect no new update`() = runTest {
+        val release = Release(
+            "Actions #200",
+            "info",
+            "https://github.com/InLem/mihon/actions/runs/200",
+            "https://api.github.com/repos/InLem/mihon/actions/artifacts/1/zip",
+            buildId = "200",
+            commitSha = "samecommit",
+        )
+
+        coEvery { releaseService.latest(any()) } returns release
+
+        val result = getApplicationRelease.await(
+            GetApplicationRelease.Arguments(
+                isFoss = false,
+                isNightly = false,
+                commitCount = 0,
+                versionName = "0.21.3",
+                repository = GetApplicationRelease.CUSTOM_BUILD_REPOSITORY,
+                commitSha = "samecommit",
+                buildRunId = "200",
+            ),
+        )
+
+        result shouldBe GetApplicationRelease.Result.NoNewUpdate
+    }
+
 }
