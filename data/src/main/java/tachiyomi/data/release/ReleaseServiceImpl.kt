@@ -75,27 +75,11 @@ class ReleaseServiceImpl(
                 run.conclusion == "success"
         } ?: throw IOException("No successful Mihon modified build was found.")
 
-        val artifacts = with(json) {
-            networkService.client
-                .newCall(
-                    GET(
-                        "https://api.github.com/repos/${GetApplicationRelease.CUSTOM_BUILD_REPOSITORY}" +
-                            "/actions/runs/${latestRun.id}/artifacts?per_page=100",
-                    ),
-                )
-                .awaitSuccess()
-                .parseAs<GithubWorkflowArtifacts>()
-        }
-
-        val artifact = artifacts.artifacts.firstOrNull { item ->
-            item.name == "arm64-v8a-${latestRun.headSha}" && !item.expired
-        } ?: throw IOException("The latest successful build APK is missing or has expired.")
-
         Release(
             version = "Actions #${latestRun.id}",
             info = "Modified Mihon build\nCommit: ${latestRun.headSha.take(7)}\nWorkflow run: #${latestRun.runNumber}",
             releaseLink = latestRun.htmlUrl,
-            downloadLink = artifact.archiveDownloadUrl,
+            downloadLink = APK_DOWNLOAD_URL,
             buildId = latestRun.id.toString(),
             commitSha = latestRun.headSha,
         )
@@ -144,23 +128,12 @@ class ReleaseServiceImpl(
         val fullName: String,
     )
 
-    @Serializable
-    private data class GithubWorkflowArtifacts(
-        val artifacts: List<GithubWorkflowArtifact>,
-    )
-
-    @Serializable
-    private data class GithubWorkflowArtifact(
-        val name: String,
-        val expired: Boolean,
-        @SerialName("archive_download_url")
-        val archiveDownloadUrl: String,
-    )
-
     companion object {
         private const val FOSS = "foss"
         private const val BUILD_WORKFLOW_PATH = ".github/workflows/build.yml"
         private const val CUSTOM_BUILD_BRANCH = "feature/gif-memory-optimization"
+        private const val APK_DOWNLOAD_URL =
+            "https://raw.githubusercontent.com/InLem/mihon/apk-downloads/app-arm64-v8a-release.apk"
         private val BUILD_TYPES = listOf(FOSS, "arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 
         /**
