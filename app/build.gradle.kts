@@ -42,6 +42,7 @@ android {
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
+        buildConfigField("String", "BUILD_RUN_ID", "\" ${System.getenv("GITHUB_RUN_ID").orEmpty()}\"".replace(" ", ""))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
