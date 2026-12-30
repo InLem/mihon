@@ -109,45 +109,16 @@ jobs:
           auth_header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c "http.extraheader=AUTHORIZATION: basic $auth_header" push --force origin apk-downloads
 
-      - name: Email build result
-        if: always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/feature/gif-memory-optimization'
+      - name: Create GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/gif-memory-optimization'
         env:
-          BUILD_STATUS: ${{ job.status }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          COMMIT_SHA: ${{ github.sha }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import os
-          import smtplib
-          from email.message import EmailMessage
-
-          sender = "peter90307@gmail.com"
-          recipient = "peter90307@gmail.com"
-          password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
-          status = os.environ["BUILD_STATUS"]
-          run_url = os.environ["RUN_URL"]
-          commit = os.environ["COMMIT_SHA"][:7]
-
-          msg = EmailMessage()
-          if status == "success":
-              msg["Subject"] = f"[Mihon] 編譯成功 ({commit})"
-              msg.set_content(
-                  "Mihon 工作分支已成功編譯。\n\n"
-                  "APK 下載連結：\n"
-                  "https://raw.githubusercontent.com/InLem/mihon/apk-downloads/app-arm64-v8a-release.apk\n\n"
-                  f"建置紀錄：{run_url}\n"
-              )
-          else:
-              msg["Subject"] = f"[Mihon] 編譯失敗 ({commit})"
-              msg.set_content(
-                  "Mihon 工作分支編譯失敗，請查看 GitHub Actions 紀錄。\n\n"
-                  f"錯誤紀錄：{run_url}\n"
-              )
-          msg["From"] = sender
-          msg["To"] = recipient
-
-          with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
-              smtp.login(sender, password)
-              smtp.send_message(msg)
-          PY
+          set -euo pipefail
+          short_sha="${GITHUB_SHA::7}"
+          tag="mihon-build-${GITHUB_RUN_NUMBER}-${short_sha}"
+          apk="app/build/outputs/apk/release/app-arm64-v8a-release.apk"
+          gh release create "$tag" "$apk" \
+            --title "Mihon build #${GITHUB_RUN_NUMBER} (${short_sha})" \
+            --notes "自動建置成功。\n\nCommit: ${GITHUB_SHA}\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --target "$GITHUB_SHA"
