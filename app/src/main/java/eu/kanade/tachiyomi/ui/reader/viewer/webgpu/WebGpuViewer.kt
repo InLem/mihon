@@ -31,6 +31,7 @@ import ca.mpreg.webgpuviewer.viewer.ImagePage
 import ca.mpreg.webgpuviewer.viewer.ImageViewer
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuousState
 import ca.mpreg.webgpuviewer.viewer.ImageViewerState
+import eu.kanade.tachiyomi.data.coil.findContentBounds
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
@@ -1544,6 +1545,20 @@ open class WebGpuViewer(
             ).also {
                 it.crop = crop
                 orphan = it
+            }
+            // The library's built-in trim only recognizes pure white or black margins. A faint
+            // source watermark can prevent it from finding the artwork bounds in continuous mode.
+            if (trimColors != null && isContinuous && !dec.isHdr) {
+                val pixels = firstFrame.image.duplicate()
+                val start = pixels.position()
+                val width = firstFrame.width
+                findContentBounds(width, firstFrame.height) { x, y ->
+                    val i = start + (y * width + x) * 4
+                    val r = pixels.get(i).toInt() and 255
+                    val g = pixels.get(i + 1).toInt() and 255
+                    val b = pixels.get(i + 2).toInt() and 255
+                    (r + 2 * g + b) / 4
+                }?.let { firstImage.trim = Rect(it.left, it.top, it.right, it.bottom) }
             }
             val firstDuration = firstFrame.duration
             firstFrame.close()
