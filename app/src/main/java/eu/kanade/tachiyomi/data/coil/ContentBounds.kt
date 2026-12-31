@@ -110,14 +110,15 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
         groups += group
     }
 
-    val watermarks = groups.filter {
-        it.left >= w * 80 / 100 &&
+    // A source watermark sits at the extreme right edge. A looser threshold also catches
+    // legitimate sparse artwork marks, and counting those candidates globally can disable
+    // watermark removal altogether on pages with several panel details.
+    val ignored = groups.filter {
+        it.left >= w * 90 / 100 &&
             it.height <= glyph &&
             it.width in it.height * 2..w * 15 / 100 &&
             it.parts >= 2
     }
-    // More than a couple of such lines is more likely part of the artwork
-    val ignored = if (watermarks.size <= 2) watermarks else emptyList()
 
     // Ignore only the detected text line, including a little space to its left.
     for (line in ignored) {
