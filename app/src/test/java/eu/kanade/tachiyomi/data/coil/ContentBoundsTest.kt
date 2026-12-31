@@ -1,0 +1,68 @@
+package eu.kanade.tachiyomi.data.coil
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val W = 1100
+private const val H = 1600
+private const val PAPER = 195
+
+class ContentBoundsTest {
+
+    private val pixels = IntArray(W * H) { PAPER }
+
+    private fun fill(x: Int, y: Int, width: Int, height: Int, value: Int = 20) {
+        for (j in y until y + height) for (i in x until x + width) pixels[j * W + i] = value
+    }
+
+    /** Four faint hollow glyphs, like a source watermark. */
+    private fun watermark(x: Int, y: Int) = repeat(4) {
+        val left = x + it * 23
+        fill(left, y, 20, 3, 150)
+        fill(left, y + 19, 20, 3, 150)
+        fill(left, y, 3, 22, 150)
+    }
+
+    private fun bounds() = findContentBounds(W, H) { x, y -> pixels[y * W + x] }
+
+    @Test
+    fun `watermark in the margin is cut`() {
+        fill(50, 100, 960, 1400)
+        watermark(1000, 40)
+        assertTrue(bounds()!!.right in 1010..1014)
+    }
+
+    @Test
+    fun `watermark touching a panel border is still cut`() {
+        fill(50, 62, 960, 1400)
+        watermark(1000, 40)
+        assertTrue(bounds()!!.right in 1010..1014)
+    }
+
+    @Test
+    fun `thin artwork reaching into the margin is kept`() {
+        fill(50, 100, 960, 1400)
+        fill(1000, 700, 80, 2)
+        assertTrue(bounds()!!.right >= 1080)
+    }
+
+    @Test
+    fun `vertical text in the margin is kept`() {
+        fill(50, 100, 900, 1400)
+        repeat(6) { fill(1040, 500 + it * 30, 22, 22) }
+        assertTrue(bounds()!!.right >= 1062)
+    }
+
+    @Test
+    fun `blank page is left whole`() {
+        assertNull(bounds())
+    }
+
+    @Test
+    fun `full bleed page is left whole`() {
+        fill(0, 0, W, H)
+        assertEquals(null, bounds())
+    }
+}
