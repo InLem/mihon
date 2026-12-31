@@ -48,6 +48,20 @@ class ContentBoundsTest {
         assertTrue(bounds()!!.bottom in 1550..1551)
     }
 
+    /** Several short marks in the artwork must not disable detection of the actual edge watermark. */
+    private fun watermarkLikeLine(x: Int, y: Int) = repeat(5) {
+        fill(x + it * 10, y, 3, 2, 150)
+    }
+
+    @Test
+    fun `right edge watermark is removed despite other text like artwork marks`() {
+        fill(0, 0, 900, 1500)
+        watermarkLikeLine(910, 700)
+        watermarkLikeLine(950, 800)
+        watermark(1000, 1500)
+        assertTrue(bounds()!!.right < 1000)
+    }
+
     @Test
     fun `thin artwork reaching into the margin is kept`() {
         fill(50, 100, 960, 1400)
