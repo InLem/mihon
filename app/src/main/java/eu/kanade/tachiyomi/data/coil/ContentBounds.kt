@@ -143,16 +143,20 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
     }
     if (maxX < 0) return null
 
+    // Keep breathing room around the artwork, except on sides where an ignored watermark
+    // lies beyond it. Otherwise the padding can bring the top of a watermark glyph back in.
     val pad = 2
-    val left = max(0, minX - pad) * step
-    val top = max(0, minY - pad) * step
-    val right = maxX + 1 + pad
-    val bottom = maxY + 1 + pad
+    val minCol = if (ignored.any { it.left < minX }) minX else minX - pad
+    val minRow = if (ignored.any { it.top < minY }) minY else minY - pad
+    val endCol = maxX + 1 + if (ignored.any { it.right > maxX }) 0 else pad
+    val endRow = maxY + 1 + if (ignored.any { it.bottom > maxY }) 0 else pad
+    val left = max(0, minCol) * step
+    val top = max(0, minRow) * step
     val bounds = ContentBounds(
         left,
         top,
-        if (right >= w) width else right * step,
-        if (bottom >= h) height else bottom * step,
+        if (endCol >= w) width else endCol * step,
+        if (endRow >= h) height else endRow * step,
     )
     if (bounds.right - bounds.left < width / 2 || bounds.bottom - bounds.top < height / 10) return null
     return bounds.takeUnless { it == ContentBounds(0, 0, width, height) }
