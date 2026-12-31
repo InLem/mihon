@@ -110,11 +110,11 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
         groups += group
     }
 
-    // A source watermark sits at the extreme right edge. A looser threshold also catches
-    // legitimate sparse artwork marks, and counting those candidates globally can disable
-    // watermark removal altogether on pages with several panel details.
+    // A source watermark ends at the very edge of the page. Test where it ends, not only where
+    // it starts: a stray mark joined to its left must not disqualify it
     val ignored = groups.filter {
-        it.left >= w * 90 / 100 &&
+        it.left >= w * 80 / 100 &&
+            it.right >= w * 95 / 100 &&
             it.height <= glyph &&
             it.width in it.height * 2..w * 15 / 100 &&
             it.parts >= 2
