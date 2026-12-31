@@ -42,6 +42,13 @@ class ContentBoundsTest {
     }
 
     @Test
+    fun `no part of a watermark just under the artwork is left`() {
+        fill(0, 0, 1010, 1550)
+        watermark(1000, 1551)
+        assertTrue(bounds()!!.bottom in 1550..1551)
+    }
+
+    @Test
     fun `thin artwork reaching into the margin is kept`() {
         fill(50, 100, 960, 1400)
         fill(1000, 700, 80, 2)
