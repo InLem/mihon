@@ -1,0 +1,159 @@
+package eu.kanade.tachiyomi.data.coil
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/** Content bounds, right and bottom exclusive. */
+data class ContentBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+private const val INK_DELTA = 24
+private const val MAX_ANALYSIS_WIDTH = 1200
+
+private class Box(var left: Int, var top: Int, var right: Int, var bottom: Int, var area: Int, var parts: Int = 1) {
+    val width get() = right - left + 1
+    val height get() = bottom - top + 1
+
+    fun near(other: Box, gap: Int) =
+        other.left - right <= gap && left - other.right <= gap &&
+            other.top - bottom <= gap && top - other.bottom <= gap
+
+    fun add(other: Box) {
+        left = min(left, other.left)
+        top = min(top, other.top)
+        right = max(right, other.right)
+        bottom = max(bottom, other.bottom)
+        area += other.area
+        parts += other.parts
+    }
+}
+
+/**
+ * Finds the bounds of a page's artwork on a plain background of any gray level, ignoring a small
+ * line of text (a source watermark) in the right margin. Returns null when nothing should be cut.
+ *
+ * [luma] returns the 0..255 brightness of a source pixel.
+ */
+fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): ContentBounds? {
+    if (width < 16 || height < 16) return null
+    val step = (width + MAX_ANALYSIS_WIDTH - 1) / MAX_ANALYSIS_WIDTH
+    val w = width / step
+    val h = height / step
+
+    // Background: the most common brightness on the outer ring of the page
+    val histogram = IntArray(256)
+    for (x in 0 until width) {
+        histogram[luma(x, 0)]++
+        histogram[luma(x, height - 1)]++
+    }
+    for (y in 0 until height) {
+        histogram[luma(0, y)]++
+        histogram[luma(width - 1, y)]++
+    }
+    val background = histogram.indices.maxBy { histogram[it] }
+
+    // A cell is ink if any of its pixels is, so thin lines survive the shrinking
+    val ink = BooleanArray(w * h) { i ->
+        val x0 = i % w * step
+        val y0 = i / w * step
+        (0 until step).any { dy -> (0 until step).any { dx -> abs(luma(x0 + dx, y0 + dy) - background) > INK_DELTA } }
+    }
+    val marked = ink.copyOf()
+
+    // Dense rows are kept connected to other dense rows, but not to sparse marks immediately
+    // above or below them. This prevents a small margin watermark touching a panel edge from
+    // becoming part of the panel's large connected component.
+    val denseRows = BooleanArray(h) { y ->
+        (0 until w).count { x -> ink[y * w + x] } > w / 2
+    }
+
+    // 8-connected components, with a boundary between sparse and page-wide rows
+    val boxes = mutableListOf<Box>()
+    val stack = IntArray(w * h)
+    for (start in ink.indices) {
+        if (!ink[start]) continue
+        ink[start] = false
+        var size = 0
+        stack[size++] = start
+        val box = Box(start % w, start / w, start % w, start / w, 0)
+        while (size > 0) {
+            val i = stack[--size]
+            val x = i % w
+            val y = i / w
+            box.add(Box(x, y, x, y, 1, 0))
+            for (ny in max(0, y - 1)..min(h - 1, y + 1)) {
+                if (ny != y && denseRows[ny] != denseRows[y]) continue
+                for (nx in max(0, x - 1)..min(w - 1, x + 1)) {
+                    val n = ny * w + nx
+                    if (ink[n]) {
+                        ink[n] = false
+                        stack[size++] = n
+                    }
+                }
+            }
+        }
+        // Drop dust and compression noise
+        if (box.area >= 4) boxes += box
+    }
+
+    // Join small marks into text lines. Large shapes stay apart.
+    val glyph = w * 4 / 100
+    val (small, large) = boxes.partition { it.width <= glyph && it.height <= glyph }
+    val groups = mutableListOf<Box>()
+    for (mark in small) {
+        val group = Box(mark.left, mark.top, mark.right, mark.bottom, mark.area)
+        do {
+            val near = groups.filter { group.near(it, w / 100) }
+            near.forEach(group::add)
+            groups.removeAll(near)
+        } while (near.isNotEmpty())
+        groups += group
+    }
+
+    val watermarks = groups.filter {
+        it.left >= w * 80 / 100 &&
+            it.height <= glyph &&
+            it.width in it.height * 2..w * 15 / 100 &&
+            it.parts >= 2
+    }
+    // More than a couple of such lines is more likely part of the artwork
+    val ignored = if (watermarks.size <= 2) watermarks else emptyList()
+
+    // Ignore only the detected text line, including a little space to its left.
+    for (line in ignored) {
+        for (y in line.top..line.bottom) {
+            for (x in max(0, line.left - glyph * 2)..line.right) marked[y * w + x] = false
+        }
+    }
+
+    var minX = w
+    var minY = h
+    var maxX = -1
+    var maxY = -1
+    for (box in large + groups - ignored.toSet()) {
+        for (y in box.top..box.bottom) {
+            for (x in box.left..box.right) {
+                if (!marked[y * w + x]) continue
+                minX = min(minX, x)
+                minY = min(minY, y)
+                maxX = max(maxX, x)
+                maxY = max(maxY, y)
+            }
+        }
+    }
+    if (maxX < 0) return null
+
+    val pad = 2
+    val left = max(0, minX - pad) * step
+    val top = max(0, minY - pad) * step
+    val right = maxX + 1 + pad
+    val bottom = maxY + 1 + pad
+    val bounds = ContentBounds(
+        left,
+        top,
+        if (right >= w) width else right * step,
+        if (bottom >= h) height else bottom * step,
+    )
+    if (bounds.right - bounds.left < width / 2 || bounds.bottom - bounds.top < height / 10) return null
+    return bounds.takeUnless { it == ContentBounds(0, 0, width, height) }
+}
