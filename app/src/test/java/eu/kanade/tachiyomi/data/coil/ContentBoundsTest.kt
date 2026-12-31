@@ -63,6 +63,14 @@ class ContentBoundsTest {
     }
 
     @Test
+    fun `stray mark joined to the watermark does not keep it`() {
+        fill(0, 0, 900, 1500)
+        fill(984, 1508, 6, 6)
+        watermark(1000, 1500)
+        assertTrue(bounds()!!.right < 984)
+    }
+
+    @Test
     fun `thin artwork reaching into the margin is kept`() {
         fill(50, 100, 960, 1400)
         fill(1000, 700, 80, 2)
