@@ -31,6 +31,7 @@ import ca.mpreg.webgpuviewer.viewer.ImagePage
 import ca.mpreg.webgpuviewer.viewer.ImageViewer
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuousState
 import ca.mpreg.webgpuviewer.viewer.ImageViewerState
+import eu.kanade.tachiyomi.data.coil.ContentBounds
 import eu.kanade.tachiyomi.data.coil.findContentBounds
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -1552,13 +1553,15 @@ open class WebGpuViewer(
                 val pixels = firstFrame.image.duplicate()
                 val start = pixels.position()
                 val width = firstFrame.width
-                findContentBounds(width, firstFrame.height) { x, y ->
+                // Null means "leave the page whole", so the library's own trim must not stay either
+                val bounds = findContentBounds(width, firstFrame.height) { x, y ->
                     val i = start + (y * width + x) * 4
                     val r = pixels.get(i).toInt() and 255
                     val g = pixels.get(i + 1).toInt() and 255
                     val b = pixels.get(i + 2).toInt() and 255
                     (r + 2 * g + b) / 4
-                }?.let { firstImage.trim = Rect(it.left, it.top, it.right, it.bottom) }
+                } ?: ContentBounds(0, 0, width, firstFrame.height)
+                firstImage.trim = Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
             }
             val firstDuration = firstFrame.duration
             firstFrame.close()
