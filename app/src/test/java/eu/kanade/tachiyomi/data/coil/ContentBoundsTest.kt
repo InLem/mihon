@@ -102,6 +102,13 @@ class ContentBoundsTest {
     }
 
     @Test
+    fun `lettering running over the panel border is cut`() {
+        fill(0, 100, 1030, 1500)
+        repeat(10) { fill(1000 + it * 10, 1550, 5, 26, 120) }
+        assertTrue(bounds()!!.right in 1030..1034)
+    }
+
+    @Test
     fun `thin artwork reaching into the margin is kept`() {
         fill(50, 100, 960, 1400)
         fill(1000, 700, 80, 2)
