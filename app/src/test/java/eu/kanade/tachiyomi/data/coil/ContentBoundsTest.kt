@@ -91,6 +91,17 @@ class ContentBoundsTest {
     }
 
     @Test
+    fun `slanted logos in the bottom corners are cut`() {
+        fill(110, 100, 880, 1500)
+        repeat(100) { fill(15 + it, 1490 + it, 12, 3, 120) }
+        assertTrue(bounds()!!.left in 106..110)
+        fill(0, 0, W, H, PAPER)
+        fill(110, 100, 880, 1500)
+        repeat(100) { fill(975 + it, 1590 - it, 12, 3, 120) }
+        assertTrue(bounds()!!.right in 990..994)
+    }
+
+    @Test
     fun `thin artwork reaching into the margin is kept`() {
         fill(50, 100, 960, 1400)
         fill(1000, 700, 80, 2)
