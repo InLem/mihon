@@ -109,8 +109,8 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
         }
         // Drop dust and compression noise
         // Also drop hairlines along the very edge, left over from scanning or resizing
-        val edgeLine = box.width <= 2 && (box.left == 0 || box.right == w - 1) ||
-            box.height <= 2 && (box.top == 0 || box.bottom == h - 1)
+        val edgeLine = (box.width <= 2 && (box.left == 0 || box.right == w - 1)) ||
+            (box.height <= 2 && (box.top == 0 || box.bottom == h - 1))
         if (box.area >= 4 && !edgeLine) boxes += box
     }
 
