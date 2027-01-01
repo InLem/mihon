@@ -149,6 +149,10 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
     var minY = h
     var maxX = -1
     var maxY = -1
+    // The side edges of everything above the bottom corners, where slanted logos are stamped
+    val logoSize = w * 13 / 100
+    var upperMinX = w
+    var upperMaxX = -1
     for (box in large + groups - ignored.toSet()) {
         for (y in box.top..box.bottom) {
             for (x in box.left..box.right) {
@@ -157,17 +161,66 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
                 minY = min(minY, y)
                 maxX = max(maxX, x)
                 maxY = max(maxY, y)
+                if (y < h - logoSize) {
+                    upperMinX = min(upperMinX, x)
+                    upperMaxX = max(upperMaxX, x)
+                }
             }
         }
     }
     if (maxX < 0) return null
 
+    // A slanted logo may overlap the panel border, so it cannot be told apart by its shape alone.
+    // Look at what sticks out past the artwork in a bottom corner: a diagonal band leaves two
+    // opposite corners of its box empty, which panels and most drawings do not
+    fun isLogo(columns: IntRange, rising: Boolean): Boolean {
+        var x0 = w
+        var x1 = -1
+        var y0 = h
+        var y1 = -1
+        for (y in max(0, h - logoSize) until h) {
+            for (x in columns) {
+                if (!marked[y * w + x]) continue
+                x0 = min(x0, x)
+                x1 = max(x1, x)
+                y0 = min(y0, y)
+                y1 = max(y1, y)
+            }
+        }
+        val width = x1 - x0 + 1
+        val height = y1 - y0 + 1
+        if (x1 < 0 || height < w * 4 / 100 || height > logoSize || height > width * 2 || width > height * 2) {
+            return false
+        }
+        val cw = width * 3 / 10
+        val ch = height * 3 / 10
+        fun filled(left: Boolean, top: Boolean): Int {
+            var count = 0
+            for (y in 0 until ch) {
+                for (x in 0 until cw) {
+                    val column = if (left) x0 + x else x1 - x
+                    val row = if (top) y0 + y else y1 - y
+                    if (marked[row * w + column]) count++
+                }
+            }
+            return count * 100 / max(1, cw * ch)
+        }
+        return filled(left = true, top = rising) <= 5 && filled(left = false, top = !rising) <= 5
+    }
+    val protrusion = w * 3 / 100..logoSize
+    val logoRight = upperMaxX >= 0 && maxX >= w * 97 / 100 && maxX - upperMaxX in protrusion &&
+        isLogo(upperMaxX + 3..maxX, rising = true)
+    val logoLeft = upperMaxX >= 0 && minX <= w * 3 / 100 && upperMinX - minX in protrusion &&
+        isLogo(minX..upperMinX - 3, rising = false)
+    if (logoRight) maxX = upperMaxX
+    if (logoLeft) minX = upperMinX
+
     // Keep breathing room around the artwork, except on sides where an ignored watermark
     // lies beyond it. Otherwise the padding can bring the top of a watermark glyph back in.
     val pad = 2
-    val minCol = if (ignored.any { it.left < minX }) minX else minX - pad
+    val minCol = if (logoLeft || ignored.any { it.left < minX }) minX else minX - pad
     val minRow = if (ignored.any { it.top < minY }) minY else minY - pad
-    val endCol = maxX + 1 + if (ignored.any { it.right > maxX }) 0 else pad
+    val endCol = maxX + 1 + if (logoRight || ignored.any { it.right > maxX }) 0 else pad
     val endRow = maxY + 1 + if (ignored.any { it.bottom > maxY }) 0 else pad
     val left = max(0, minCol) * step
     val top = max(0, minRow) * step
