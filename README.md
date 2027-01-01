@@ -1,6 +1,8 @@
+<div align="left">
 這修改，目前強化：
 1.當GIF過大時，會導致出現OOM的問題。
 2.邊緣裁切。如果邊緣有文字浮水印，會無法裁切的問題。
+</div>
 
 <div align="center">
 
