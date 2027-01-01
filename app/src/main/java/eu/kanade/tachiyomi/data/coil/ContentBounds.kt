@@ -28,6 +28,21 @@ private class Box(var left: Int, var top: Int, var right: Int, var bottom: Int, 
     }
 }
 
+/** Merges marks closer than [gap] to each other. */
+private fun join(marks: List<Box>, gap: Int): List<Box> {
+    val groups = mutableListOf<Box>()
+    for (mark in marks) {
+        val group = Box(mark.left, mark.top, mark.right, mark.bottom, mark.area, mark.parts)
+        do {
+            val near = groups.filter { group.near(it, gap) }
+            near.forEach(group::add)
+            groups.removeAll(near)
+        } while (near.isNotEmpty())
+        groups += group
+    }
+    return groups
+}
+
 /**
  * Finds the bounds of a page's artwork on a plain background of any gray level, ignoring a small
  * line of text (a source watermark) in the right margin. Returns null when nothing should be cut.
@@ -93,32 +108,35 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
             }
         }
         // Drop dust and compression noise
-        if (box.area >= 4) boxes += box
+        // Also drop hairlines along the very edge, left over from scanning or resizing
+        val edgeLine = box.width <= 2 && (box.left == 0 || box.right == w - 1) ||
+            box.height <= 2 && (box.top == 0 || box.bottom == h - 1)
+        if (box.area >= 4 && !edgeLine) boxes += box
     }
 
     // Join small marks into text lines. Large shapes stay apart.
     val glyph = w * 4 / 100
     val (small, large) = boxes.partition { it.width <= glyph && it.height <= glyph }
-    val groups = mutableListOf<Box>()
-    for (mark in small) {
-        val group = Box(mark.left, mark.top, mark.right, mark.bottom, mark.area)
-        do {
-            val near = groups.filter { group.near(it, w / 100) }
-            near.forEach(group::add)
-            groups.removeAll(near)
-        } while (near.isNotEmpty())
-        groups += group
-    }
+    val groups = join(small, w / 100)
 
     // A source watermark ends at the very edge of the page. Test where it ends, not only where
     // it starts: a stray mark joined to its left must not disqualify it
-    val ignored = groups.filter {
+    // Some sources print theirs sideways, hugging the left or right edge of the page
+    // A logo breaks into several shapes, so join what is in each edge strip before judging it
+    val inStrips = (large + groups).filter {
+        it.width <= w * 5 / 100 && (it.right <= w * 7 / 100 || it.left >= w * 93 / 100)
+    }
+    val sideways = join(inStrips, w / 100).filter {
+        (it.left <= w * 3 / 100 || it.right >= w * 97 / 100) && it.height in it.width * 2..w * 18 / 100
+    }
+    val horizontal = groups.filter {
         it.left >= w * 80 / 100 &&
             it.right >= w * 95 / 100 &&
             it.height <= glyph &&
             it.width in it.height * 2..w * 15 / 100 &&
             it.parts >= 2
     }
+    val ignored = horizontal + sideways
 
     // Ignore only the detected text line, including a little space to its left.
     for (line in ignored) {
@@ -159,6 +177,6 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
         if (endCol >= w) width else endCol * step,
         if (endRow >= h) height else endRow * step,
     )
-    if (bounds.right - bounds.left < width / 2 || bounds.bottom - bounds.top < height / 10) return null
+    if (bounds.right - bounds.left < width / 2 || bounds.bottom - bounds.top < height * 3 / 10) return null
     return bounds.takeUnless { it == ContentBounds(0, 0, width, height) }
 }
