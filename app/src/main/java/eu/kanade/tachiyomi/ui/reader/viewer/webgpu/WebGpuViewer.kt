@@ -1732,8 +1732,10 @@ open class WebGpuViewer(
                 if (reading.chapter.chapter.id == chapterId) {
                     abs(reading.index - page.index) <= 1
                 } else {
-                    (isFirst && current.nextChapter?.chapter?.id == chapterId &&
-                        reading.index == reading.chapter.pages?.lastIndex) ||
+                    (
+                        isFirst && current.nextChapter?.chapter?.id == chapterId &&
+                            reading.index == reading.chapter.pages?.lastIndex
+                        ) ||
                         (isLast && current.prevChapter?.chapter?.id == chapterId && reading.index == 0)
                 }
             }
