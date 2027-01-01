@@ -127,18 +127,21 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
         }
         val (stripWidth, pageWidth) = widths
         frame.use {
+            val crop = if (options.cropBorders && !isHdr) frame.findBounds() else null
+            val bounds = crop ?: ContentBounds(0, 0, frame.width, frame.height)
+            val cropWidth = bounds.right - bounds.left
             val config = if (isHdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888
             val bytesPerPixel = if (isHdr) 8 else 4
             val rowBytes = frame.width * bytesPerPixel
-            val scale = stripWidth.toFloat() / frame.width
+            val scale = (stripWidth.toFloat() / cropWidth).coerceAtMost(1f)
 
-            // Strips of about the same size in bytes, so each takes about as long to upload
+            // Strips of about the same size in bytes, so each takes about the same time to upload
             val stripRows = (STRIP_BYTES / (stripWidth * bytesPerPixel)).coerceAtLeast(1)
-            val bandRows = (stripRows / scale).toInt().coerceIn(1, frame.height)
+            val bandRows = (stripRows / scale).toInt().coerceIn(1, bounds.bottom - bounds.top)
             val matrix = Matrix().apply { setScale(scale, scale) }
             val band = createBitmap(frame.width, bandRows, config)
-            val strips = (0..<frame.height step bandRows).map { top ->
-                val rows = min(bandRows, frame.height - top)
+            val strips = (bounds.top..<bounds.bottom step bandRows).map { top ->
+                val rows = min(bandRows, bounds.bottom - top)
                 if (rows != band.height) band.reconfigure(frame.width, rows, config)
                 band.copyPixelsFromBuffer(
                     frame.image.duplicate().apply {
@@ -146,8 +149,8 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
                         limit((top + rows) * rowBytes)
                     },
                 )
-                val strip = if (stripWidth < frame.width) {
-                    Bitmap.createBitmap(band, 0, 0, frame.width, rows, matrix, true)
+                val strip = if (scale < 1f || cropWidth < frame.width) {
+                    Bitmap.createBitmap(band, bounds.left, 0, cropWidth, rows, matrix, true)
                 } else {
                     band
                 }
@@ -156,6 +159,18 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
             }
             band.recycle()
             DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
+        }
+    }
+
+    private fun ImageDecoder.Frame.findBounds(): ContentBounds? {
+        val pixels = image.duplicate()
+        val start = pixels.position()
+        return findContentBounds(width, height) { x, y ->
+            val i = start + (y * width + x) * 4
+            val r = pixels.get(i).toInt() and 255
+            val g = pixels.get(i + 1).toInt() and 255
+            val b = pixels.get(i + 2).toInt() and 255
+            (r + 2 * g + b) / 4
         }
     }
 
