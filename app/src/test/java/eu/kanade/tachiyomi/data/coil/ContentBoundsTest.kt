@@ -71,6 +71,26 @@ class ContentBoundsTest {
     }
 
     @Test
+    fun `sideways watermark at the left edge is cut`() {
+        fill(100, 100, 900, 1400)
+        fill(12, 1420, 30, 150, 120)
+        assertTrue(bounds()!!.left in 96..100)
+    }
+
+    @Test
+    fun `hairline on the page edge does not block the crop`() {
+        fill(0, 100, 960, 1400)
+        fill(W - 1, 600, 1, 120)
+        assertTrue(bounds()!!.right in 960..964)
+    }
+
+    @Test
+    fun `title page with little content is left whole`() {
+        fill(80, 1150, 800, 250)
+        assertNull(bounds())
+    }
+
+    @Test
     fun `thin artwork reaching into the margin is kept`() {
         fill(50, 100, 960, 1400)
         fill(1000, 700, 80, 2)
