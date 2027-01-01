@@ -2,13 +2,16 @@ name: Update website
 
 on:
   release:
-    types: 
+    types:
       - published
       - deleted
       - edited
 
 jobs:
   update_website:
+    # This dispatch is only valid for the official Mihon repository.
+    # Forks do not have the official website bot token and must skip it.
+    if: github.repository == 'mihonapp/mihon'
     runs-on: 'ubuntu-26.04'
 
     steps:
