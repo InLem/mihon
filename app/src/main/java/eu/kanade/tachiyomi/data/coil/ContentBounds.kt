@@ -189,7 +189,16 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
         }
         val width = x1 - x0 + 1
         val height = y1 - y0 + 1
-        if (x1 < 0 || height < w * 4 / 100 || height > logoSize || height > width * 2 || width > height * 2) {
+        if (x1 < 0) return false
+        // A straight line of lettering: short, neither empty nor solid, broken into several strokes
+        if (height in w * 2 / 100..w * 5 / 100 && width >= height * 2) {
+            val inked = (y0..y1).sumOf { y -> (x0..x1).count { x -> marked[y * w + x] } }
+            val strokes = (y0..y1).maxOf { y ->
+                (x0..x1).count { x -> marked[y * w + x] && (x == x0 || !marked[y * w + x - 1]) }
+            }
+            return inked * 100 / (width * height) in 15..80 && strokes >= 4
+        }
+        if (height < w * 4 / 100 || height > logoSize || height > width * 2 || width > height * 2) {
             return false
         }
         val cw = width * 3 / 10
