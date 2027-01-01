@@ -3,7 +3,15 @@
 <ol>
 <li>修正大型 GIF 在閱讀時可能造成記憶體不足（OOM）的問題。</li>
 <li>改善圖片邊緣自動裁切，減少邊緣文字或浮水印造成裁切失敗的情況。</li>
-<li>新增 Android Intent，可由 MacroDroid 等自動化工具在背景觸發書架更新檢查，無需開啟 Mihon 主畫面（Action：<code>app.mihon.mod.action.CHECK_LIBRARY_UPDATES</code>）。</li>
+<li>新增 Android Intent，可由 MacroDroid 等自動化工具在背景觸發書架更新檢查，無需開啟 Mihon 主畫面。
+  <ul>
+    <li>意圖類型：Broadcast（廣播）</li>
+    <li>Action：<code>app.mihon.mod.action.CHECK_LIBRARY_UPDATES</code></li>
+    <li>Package：<code>app.mihon.mod</code></li>
+    <li>Class：<code>eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver</code></li>
+    <li>不需要設定 Extras。</li>
+  </ul>
+</li>
 </ol>
 </div>
 
