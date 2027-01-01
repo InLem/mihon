@@ -6,7 +6,6 @@
 <li>新增 Android Intent，可由 MacroDroid 等自動化工具在背景觸發書架更新檢查，無需開啟 Mihon 主畫面（Action：<code>app.mihon.mod.action.CHECK_LIBRARY_UPDATES</code>）。</li>
 </ol>
 </div>
-<br>
 <div align="center">
 
 <a href="https://mihon.app">
