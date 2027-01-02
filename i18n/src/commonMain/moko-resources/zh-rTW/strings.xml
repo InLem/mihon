@@ -121,7 +121,7 @@
     <string name="custom_build_changes_title">此改版的修改內容</string>
     <string name="custom_build_changes_summary">• GIF 記憶體最佳化：透過 GIF 標頭辨識格式，避免重複呼叫原生解碼器；改善動畫暫停、資源釋放與快取管理，保留原始畫質、縮放、平移及動畫。\n• 背景 Intent 自動化：可由 MacroDroid 等工具透過 Broadcast 在背景啟動整個書架的更新檢查，不會開啟 Mihon 主畫面。\n• 獨立套件 ID：app.mihon.mod，可與官方 Mihon 同時安裝。</string>
     <string name="intent_automation_title">Intent 自動化呼叫</string>
-    <string name="intent_automation_summary">用途：在背景啟動整個書架的漫畫更新檢查，不會開啟 Mihon 主畫面。請在 MacroDroid 等工具中使用「傳送 Intent／Broadcast」；更新期間仍會顯示系統進度通知。點選下方各項目即可分別複製對應內容。</string>
+    <string name="intent_automation_summary">點選查看 GitHub 首頁的 MacroDroid 與 ADB 設定說明。</string>
     <string name="intent_action_title">Action（動作）</string>
     <string name="intent_package_title">Package（套件名稱）</string>
     <string name="intent_receiver_title">Receiver（接收器類別）</string>
