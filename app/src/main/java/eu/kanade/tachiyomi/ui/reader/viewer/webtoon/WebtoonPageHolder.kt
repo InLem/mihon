@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -133,7 +134,7 @@ class WebtoonPageHolder(
     }
 
     fun onDetached() {
-        if (isAnimatedPage && !isReleasedForMemory) viewer.offScreenAnimated.add(this)
+        if (isAnimatedPage && !isReleasedForMemory) viewer.keepAnimatedOffScreen(this)
     }
 
     /** Frees the animation but keeps its measured height to prevent the list jumping. */
@@ -253,8 +254,10 @@ class WebtoonPageHolder(
                 }
             }
             withContext(Dispatchers.Main) {
+                // Animations are too big to decode as far ahead as still pages
+                if (isAnimated) awaitNearScreen()
                 isAnimatedPage = isAnimated
-                if (isAnimated && !frame.isAttachedToWindow) viewer.offScreenAnimated.add(this@WebtoonPageHolder)
+                if (isAnimated && !frame.isAttachedToWindow) viewer.keepAnimatedOffScreen(this@WebtoonPageHolder)
                 frame.setImage(
                     source,
                     isAnimated,
@@ -271,6 +274,12 @@ class WebtoonPageHolder(
             withContext(Dispatchers.Main) {
                 onLoadFailed(e)
             }
+        }
+    }
+
+    private suspend fun awaitNearScreen() {
+        while (frame.top > parentHeight + parentHeight * 3 / 4) {
+            delay(NEAR_SCREEN_CHECK_MS)
         }
     }
 
@@ -334,3 +343,5 @@ class WebtoonPageHolder(
         }
     }
 }
+
+private const val NEAR_SCREEN_CHECK_MS = 100L
