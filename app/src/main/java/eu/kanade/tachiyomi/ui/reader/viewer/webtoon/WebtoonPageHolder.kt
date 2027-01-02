@@ -75,11 +75,15 @@ class WebtoonPageHolder(
      */
     private var loadJob: Job? = null
 
+    private var isAnimatedPage = false
+
+    private var isReleasedForMemory = false
+
     init {
         refreshLayoutParams()
 
         frame.onImageLoaded = { onImageDecoded() }
-        frame.onImageLoadError = { error -> setError(error) }
+        frame.onImageLoadError = { error -> onLoadFailed(error) }
         frame.onScaleChanged = { viewer.activity.hideMenu() }
     }
 
@@ -88,6 +92,7 @@ class WebtoonPageHolder(
      */
     fun bind(page: ReaderPage) {
         this.page = page
+        resetAnimationState()
         frame.pageColorFilter = viewer.pageColorFilter
         loadJob?.cancel()
         loadJob = scope.launch { loadPageAndProcessStatus() }
@@ -113,9 +118,54 @@ class WebtoonPageHolder(
         loadJob = null
 
         removeErrorLayout()
+        resetAnimationState()
         frame.recycle()
         progressIndicator.setProgress(0)
         progressContainer.isVisible = true
+    }
+
+    fun onAttached() {
+        viewer.offScreenAnimated.remove(this)
+        if (isReleasedForMemory) {
+            isReleasedForMemory = false
+            reload()
+        }
+    }
+
+    fun onDetached() {
+        if (isAnimatedPage && !isReleasedForMemory) viewer.offScreenAnimated.add(this)
+    }
+
+    /** Frees the animation but keeps its measured height to prevent the list jumping. */
+    fun releaseForMemory() {
+        isReleasedForMemory = true
+        loadJob?.cancel()
+        frame.minimumHeight = frame.height
+        frame.recycle()
+    }
+
+    private fun resetAnimationState() {
+        viewer.offScreenAnimated.remove(this)
+        isAnimatedPage = false
+        isReleasedForMemory = false
+        frame.minimumHeight = 0
+    }
+
+    private fun reload() {
+        loadJob?.cancel()
+        loadJob = scope.launch { setImage() }
+    }
+
+    /** On OOM, release the oldest detached animation and retry this page. */
+    private fun onLoadFailed(error: Throwable?) {
+        val oldest = viewer.offScreenAnimated.firstOrNull { it !== this }
+        if (error is OutOfMemoryError && oldest != null) {
+            viewer.offScreenAnimated.remove(oldest)
+            oldest.releaseForMemory()
+            reload()
+        } else {
+            setError(error)
+        }
     }
 
     /**
@@ -203,6 +253,8 @@ class WebtoonPageHolder(
                 }
             }
             withContext(Dispatchers.Main) {
+                isAnimatedPage = isAnimated
+                if (isAnimated && !frame.isAttachedToWindow) viewer.offScreenAnimated.add(this@WebtoonPageHolder)
                 frame.setImage(
                     source,
                     isAnimated,
@@ -217,7 +269,7 @@ class WebtoonPageHolder(
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             withContext(Dispatchers.Main) {
-                setError(e)
+                onLoadFailed(e)
             }
         }
     }
@@ -239,6 +291,7 @@ class WebtoonPageHolder(
     }
 
     private fun onImageDecoded() {
+        frame.minimumHeight = 0
         progressContainer.isVisible = false
         removeErrorLayout()
     }
