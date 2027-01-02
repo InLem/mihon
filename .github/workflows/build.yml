@@ -127,10 +127,10 @@ jobs:
           - Webtoon GIF 最佳化：接近畫面時才解碼，限制離屏 GIF 數量，記憶體不足時優先釋放較舊的動畫。
           - 保留背景 Intent 自動化與獨立套件 ID（app.mihon.mod）。
 
-          Commit: \${GITHUB_SHA}
-          Workflow: \${GITHUB_SERVER_URL}/\${GITHUB_REPOSITORY}/actions/runs/\${GITHUB_RUN_ID}
+          Commit: ${GITHUB_SHA}
+          Workflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           EOF
           gh release create "$tag" "$apk" \
-            --title "Mihon build #\${GITHUB_RUN_NUMBER} (\${short_sha})" \
+            --title "Mihon build #${GITHUB_RUN_NUMBER} (${short_sha})" \
             --notes-file release-notes.md \
             --target "$GITHUB_SHA"
