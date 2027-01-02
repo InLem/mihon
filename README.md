@@ -10,6 +10,9 @@
     <li>Package：<code>app.mihon.mod</code></li>
     <li>Class：<code>eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver</code></li>
     <li>不需要設定 Extras。</li>
+    <li>ADB 設定：先在手機開啟「開發人員選項」中的「USB 偵錯」，連接電腦並允許該電腦進行 USB 偵錯，再於電腦的終端機／命令提示字元執行：
+      <pre><code>adb shell am broadcast -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES -n app.mihon.mod/eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver</code></pre>
+    </li>
   </ul>
 </li>
 </ol>
