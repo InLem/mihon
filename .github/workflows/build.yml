@@ -111,7 +111,7 @@ jobs:
           git -c "http.extraheader=AUTHORIZATION: basic $auth_header" push --force origin apk-downloads
 
       - name: Create GitHub Release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/gif-memory-optimization'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/custom-features-summary'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
