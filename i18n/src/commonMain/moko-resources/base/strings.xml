@@ -709,7 +709,7 @@
       <!-- About section -->
     <string name="website">Website</string>
     <string name="custom_build_changes_title">Changes in this build</string>
-    <string name="custom_build_changes_summary">• GIF memory optimization: identify GIF files from their header to avoid repeated native decoder probes; improve animation pausing, resource cleanup, and cache handling while preserving image quality, zooming, panning, and animation.\n• Background Intent automation: tools such as MacroDroid can send a Broadcast to check the library without opening the Mihon screen.\n• Separate app ID: app.mihon.mod, allowing installation alongside the official Mihon app.</string>
+    <string name="custom_build_changes_summary">• GIF memory optimization: identify GIF files from their header to avoid repeated native decoder probes; improve animation pausing, resource cleanup, and cache handling while preserving image quality, zooming, panning, and animation.\n• Webtoon memory optimization: preload pages ahead of the viewport, recycle off-screen long-image bitmaps based on available device memory, delay GIF decoding until pages approach the screen, and limit retained off-screen GIFs.\n• Background Intent automation: tools such as MacroDroid can send a Broadcast to check the library without opening the Mihon screen.\n• Separate app ID: app.mihon.mod, allowing installation alongside the official Mihon app.</string>
     <string name="intent_automation_title">Intent automation</string>
     <string name="intent_automation_summary">Open the GitHub homepage for MacroDroid and ADB setup instructions.</string>
     <string name="intent_action_title">Action</string>
