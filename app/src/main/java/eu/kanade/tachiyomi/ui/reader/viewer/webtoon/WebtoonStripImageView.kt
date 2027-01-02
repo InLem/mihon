@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -81,7 +82,7 @@ class WebtoonStripImageView(context: Context) : View(context) {
         var offScreenBytes = offScreen.sumOf { view ->
             view.strips.sumOf { it.allocationByteCount.toLong() }
         }
-        val budget = offScreenMemoryBudget()
+        val budget = offScreenMemoryBudget(context)
         while (offScreenBytes > budget && offScreen.isNotEmpty()) {
             val oldest = offScreen.first()
             val releasedBytes = oldest.strips.sumOf { it.allocationByteCount.toLong() }
@@ -125,9 +126,13 @@ class WebtoonStripImageView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean = false
 }
 
-// Use the app's heap limit rather than physical device RAM, which can greatly exceed the
-// memory available to this process (especially on devices with 12 GB or more).
-private fun offScreenMemoryBudget(): Long = Runtime.getRuntime().maxMemory() / OFF_SCREEN_MEMORY_DIVISOR
+// Bitmaps live in native memory, so the budget follows the device's RAM rather than the Java heap.
+private fun offScreenMemoryBudget(context: Context): Long {
+    val info = ActivityManager.MemoryInfo()
+    context.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
+    // The system is running short, so give everything off screen back.
+    return if (info.lowMemory) 0 else info.totalMem / OFF_SCREEN_MEMORY_DIVISOR
+}
 
 private const val OFF_SCREEN_MEMORY_DIVISOR = 4L
 
