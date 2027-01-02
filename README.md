@@ -60,6 +60,17 @@ Discover and read manga, webtoons, comics, and more – easier than ever on your
 
 </div>
 
+---
+
+## InLem Custom Build
+
+The following changes are specific to this fork and are maintained separately from the official Mihon feature list:
+
+* **GIF memory optimization:** limit active animation decoding to nearby pages and release off-screen animation resources to reduce memory pressure while scrolling.
+* **Webtoon image memory management:** preload pages ahead of the viewport, recycle off-screen long-image bitmaps according to available device memory, and reload them when needed.
+* **Webtoon GIF handling:** delay decoding until an animated page approaches the screen, keep a bounded number of off-screen GIFs, and release older animations when memory is tight.
+* **Intent automation:** support background library-update checks through Android intents; the custom app uses a separate application ID (`app.mihon.mod`) so it can coexist with the official Mihon app.
+
 ## Contributing
 
 [Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
