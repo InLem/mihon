@@ -284,3 +284,5 @@ class WebtoonPageHolder(
         }
     }
 }
+
+private const val ANIMATED_VIEW_CACHE_SIZE = 4
