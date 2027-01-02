@@ -28,6 +28,13 @@ class ContentBoundsTest {
     private fun bounds() = findContentBounds(W, H) { x, y -> pixels[y * W + x] }
 
     @Test
+    fun `dark hairline on the page edge does not hide the plain margin`() {
+        fill(0, 100, 1010, 1400)
+        fill(W - 2, 0, 2, H)
+        assertTrue(bounds()!!.right in 1010..1014)
+    }
+
+    @Test
     fun `watermark in the margin is cut`() {
         fill(50, 100, 960, 1400)
         watermark(1000, 40)
