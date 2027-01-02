@@ -203,6 +203,9 @@ class WebtoonPageHolder(
                 }
             }
             withContext(Dispatchers.Main) {
+                if (isAnimated) {
+                    viewer.recycler.setItemViewCacheSize(ANIMATED_VIEW_CACHE_SIZE)
+                }
                 frame.setImage(
                     source,
                     isAnimated,
