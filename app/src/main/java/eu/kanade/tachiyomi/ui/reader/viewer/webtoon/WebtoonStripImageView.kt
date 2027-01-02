@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -47,6 +48,7 @@ class WebtoonStripImageView(context: Context) : View(context) {
         imageHeight = image.height
         requestLayout()
         invalidate()
+        if (!isAttachedToWindow) keepOffScreen()
     }
 
     fun recycle() {
@@ -62,22 +64,37 @@ class WebtoonStripImageView(context: Context) : View(context) {
     // The size stays, so the layout doesn't move while the page decodes again.
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        if (strips.sumOf { it.allocationByteCount.toLong() } > LARGE_PAGE_BYTES) {
-            releaseStrips()
-            isReleasedOffScreen = true
-        }
+        keepOffScreen()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        offScreen.remove(this)
         if (isReleasedOffScreen) {
             isReleasedOffScreen = false
             onReload?.invoke()
         }
     }
 
+    private fun keepOffScreen() {
+        if (strips.isEmpty()) return
+        offScreen.add(this)
+        var offScreenBytes = offScreen.sumOf { view ->
+            view.strips.sumOf { it.allocationByteCount.toLong() }
+        }
+        val budget = offScreenMemoryBudget(context)
+        while (offScreenBytes > budget && offScreen.isNotEmpty()) {
+            val oldest = offScreen.first()
+            val releasedBytes = oldest.strips.sumOf { it.allocationByteCount.toLong() }
+            oldest.releaseStrips()
+            oldest.isReleasedOffScreen = true
+            offScreenBytes -= releasedBytes
+        }
+    }
+
     // A page's strips can be hundreds of MB, which would otherwise wait for a garbage collection to be freed
     private fun releaseStrips() {
+        offScreen.remove(this)
         val released = strips
         strips = emptyList()
         released.forEach(Bitmap::recycle)
@@ -109,4 +126,15 @@ class WebtoonStripImageView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean = false
 }
 
-private const val LARGE_PAGE_BYTES = 64L * 1024 * 1024
+// Bitmaps live in native memory, so the budget follows the device's RAM rather than the Java heap.
+private fun offScreenMemoryBudget(context: Context): Long {
+    val info = ActivityManager.MemoryInfo()
+    context.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
+    // The system is running short, so give everything off screen back.
+    return if (info.lowMemory) 0 else info.totalMem / OFF_SCREEN_MEMORY_DIVISOR
+}
+
+private const val OFF_SCREEN_MEMORY_DIVISOR = 4L
+
+// Main-thread only: view lifecycle callbacks and Coil targets are dispatched on the main thread.
+private val offScreen = LinkedHashSet<WebtoonStripImageView>()
