@@ -20,11 +20,11 @@ class WebtoonLayoutManager(context: Context, private val extraLayoutSpace: Int) 
     }
 
     /**
-     * Returns the custom extra layout space.
+     * Lays out further past the end than before the start, so pages ahead are decoded early.
      */
-    @Deprecated("Deprecated in Java")
-    override fun getExtraLayoutSpace(state: RecyclerView.State): Int {
-        return extraLayoutSpace
+    override fun calculateExtraLayoutSpace(state: RecyclerView.State, extraLayoutSpace: IntArray) {
+        extraLayoutSpace[0] = this.extraLayoutSpace
+        extraLayoutSpace[1] = this.extraLayoutSpace * AHEAD_MULTIPLIER
     }
 
     /**
@@ -50,3 +50,5 @@ class WebtoonLayoutManager(context: Context, private val extraLayoutSpace: Int) 
         return NO_POSITION
     }
 }
+
+private const val AHEAD_MULTIPLIER = 5
