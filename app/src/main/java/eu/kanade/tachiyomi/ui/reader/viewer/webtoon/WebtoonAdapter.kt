@@ -94,11 +94,13 @@ class WebtoonAdapter(
 
     override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
         super.onViewAttachedToWindow(holder)
+        (holder as? WebtoonPageHolder)?.onAttached()
         (holder as? WebtoonPageHolder)?.setAnimationPlaying(holder.itemView.isVisibleOnScreen())
     }
 
     override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
         (holder as? WebtoonPageHolder)?.setAnimationPlaying(false)
+        (holder as? WebtoonPageHolder)?.onDetached()
         super.onViewDetachedFromWindow(holder)
     }
 
