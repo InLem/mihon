@@ -120,7 +120,17 @@ jobs:
           short_sha="${GITHUB_SHA::7}"
           tag="mihon-build-${GITHUB_RUN_NUMBER}-${short_sha}"
           apk="app/build/outputs/apk/release/app-arm64-v8a-release.apk"
+          cat > release-notes.md <<EOF
+          ## 本次修改
+          - GIF 記憶體最佳化：限制離屏動畫資源，降低長時間捲動時的記憶體壓力。
+          - Webtoon 圖片預載與記憶體管理：提早載入前方頁面，依裝置可用記憶體回收離屏長圖，回到畫面時再載入。
+          - Webtoon GIF 最佳化：接近畫面時才解碼，限制離屏 GIF 數量，記憶體不足時優先釋放較舊的動畫。
+          - 保留背景 Intent 自動化與獨立套件 ID（app.mihon.mod）。
+
+          Commit: \${GITHUB_SHA}
+          Workflow: \${GITHUB_SERVER_URL}/\${GITHUB_REPOSITORY}/actions/runs/\${GITHUB_RUN_ID}
+          EOF
           gh release create "$tag" "$apk" \
-            --title "Mihon build #${GITHUB_RUN_NUMBER} (${short_sha})" \
-            --notes "自動建置成功。\n\nCommit: ${GITHUB_SHA}\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --title "Mihon build #\${GITHUB_RUN_NUMBER} (\${short_sha})" \
+            --notes-file release-notes.md \
             --target "$GITHUB_SHA"
