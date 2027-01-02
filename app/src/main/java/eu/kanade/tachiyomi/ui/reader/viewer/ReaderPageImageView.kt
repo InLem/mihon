@@ -89,6 +89,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private var stripRequest: Disposable? = null
 
+    private var animatedRequest: Disposable? = null
+
     private var config: Config? = null
 
     var onImageLoaded: (() -> Unit)? = null
@@ -241,9 +243,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
             when (it) {
                 is SubsamplingScaleImageView -> it.recycle()
                 is AppCompatImageView -> {
-                    // Stop animation, cancel its Coil request, and release the decoded drawable.
+                    // The request has a lambda target, so the view's own dispose() doesn't reach it.
+                    animatedRequest?.dispose()
+                    animatedRequest = null
                     (it.drawable as? Animatable)?.stop()
-                    it.dispose()
                     it.setImageDrawable(null)
                 }
                 is WebtoonStripImageView -> it.recycle()
@@ -499,7 +502,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             .crossfade(false)
             .build()
-        context.imageLoader.enqueue(request)
+        animatedRequest?.dispose()
+        animatedRequest = context.imageLoader.enqueue(request)
     }
 
     private fun Int.getSystemScaledDuration(): Int {
