@@ -13,6 +13,7 @@ on:
       - main
       - feature/gif-memory-optimization
       - feature/improved-crop-borders
+      - custom-features-summary
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
