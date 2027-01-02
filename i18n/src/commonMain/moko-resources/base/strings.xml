@@ -711,7 +711,7 @@
     <string name="custom_build_changes_title">Changes in this build</string>
     <string name="custom_build_changes_summary">• GIF memory optimization: identify GIF files from their header to avoid repeated native decoder probes; improve animation pausing, resource cleanup, and cache handling while preserving image quality, zooming, panning, and animation.\n• Background Intent automation: tools such as MacroDroid can send a Broadcast to check the library without opening the Mihon screen.\n• Separate app ID: app.mihon.mod, allowing installation alongside the official Mihon app.</string>
     <string name="intent_automation_title">Intent automation</string>
-    <string name="intent_automation_summary">Starts an update check for the entire library in the background without opening the Mihon screen. Use a Send Intent/Broadcast action in automation apps such as MacroDroid. The system progress notification will still be shown. Tap each item below to copy its value individually.</string>
+    <string name="intent_automation_summary">Open the GitHub homepage for MacroDroid and ADB setup instructions.</string>
     <string name="intent_action_title">Action</string>
     <string name="intent_package_title">Package</string>
     <string name="intent_receiver_title">Receiver</string>
