@@ -310,5 +310,3 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 
 // Release off-screen page holders instead of keeping their decoded images in the view cache.
 private const val RECYCLER_VIEW_CACHE_SIZE = 40
-
-private const val ANIMATED_VIEW_CACHE_SIZE = 4
