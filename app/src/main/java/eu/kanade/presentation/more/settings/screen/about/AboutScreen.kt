@@ -105,69 +105,11 @@ fun AboutScreen() {
             }
 
             item {
-                androidx.compose.foundation.layout.Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(MR.strings.intent_automation_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = stringResource(MR.strings.intent_automation_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            item {
                 TextPreferenceWidget(
-                    title = stringResource(MR.strings.intent_action_title),
-                    subtitle = "app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
+                    title = stringResource(MR.strings.intent_automation_title),
+                    subtitle = stringResource(MR.strings.intent_automation_summary),
                     onPreferenceClick = {
-                        context.copyToClipboard(
-                            "Intent Action",
-                            "app.mihon.mod.action.CHECK_LIBRARY_UPDATES",
-                        )
-                    },
-                )
-            }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.intent_package_title),
-                    subtitle = "app.mihon.mod",
-                    onPreferenceClick = {
-                        context.copyToClipboard("Intent Package", "app.mihon.mod")
-                    },
-                )
-            }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.intent_receiver_title),
-                    subtitle = "eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver",
-                    onPreferenceClick = {
-                        context.copyToClipboard(
-                            "Intent Receiver",
-                            "eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver",
-                        )
-                    },
-                )
-            }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.intent_adb_title),
-                    subtitle = stringResource(MR.strings.intent_adb_summary),
-                    onPreferenceClick = {
-                        context.copyToClipboard(
-                            "Intent ADB command",
-                            "adb shell am broadcast -a app.mihon.mod.action.CHECK_LIBRARY_UPDATES -n app.mihon.mod/eu.kanade.tachiyomi.data.library.LibraryUpdateReceiver",
-                        )
+                        uriHandler.openUri("https://github.com/InLem/mihon")
                     },
                 )
             }
