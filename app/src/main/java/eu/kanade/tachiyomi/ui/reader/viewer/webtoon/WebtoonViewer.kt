@@ -87,6 +87,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     val general: GeneralSettings
         get() = settingsViewModel.general.value
 
+    /** Animated pages kept off screen, oldest first; released first when an allocation fails. */
+    val offScreenAnimated = LinkedHashSet<WebtoonPageHolder>()
+
     private val webtoonItems = WebtoonItems()
 
     /**
