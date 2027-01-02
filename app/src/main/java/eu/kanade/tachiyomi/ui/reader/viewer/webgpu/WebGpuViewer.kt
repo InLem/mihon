@@ -595,6 +595,9 @@ open class WebGpuViewer(
 
         override var imagePage: ImagePage = ProgressPage(this@WebGpuViewer)
 
+        /** Set once this page turns out to be animated. Under [lock]. */
+        internal var animation: PageAnimation? = null
+
         /** So a download streams once; weak, as it holds the whole download. Under [lock]. */
         internal var streamedFrom: WeakReference<DownloadStream>? = null
 
@@ -1611,30 +1614,12 @@ open class WebGpuViewer(
                         // The page takes the decoder, which loops, and the second frame decoded
                         // to tell it's animated, which goes first: the rest decode as they're due.
                         keep()
-                        var ahead = secondFrame
+                        val animation = PageAnimation(installedPage, firstDuration)
+                        page.animation = animation
+                        startAnimation(page, animation, dec, secondFrame)
                         secondFrame = null
-                        val name = pageName(page)
-                        val release = {
-                            ahead?.close()
-                            ahead = null
-                            dec.close()
-                        }
-                        installedPage.animate(firstDuration, release) {
-                            withContext(animationDispatcher) {
-                                val f = ahead?.also { ahead = null } ?: if (dec.hasNext) {
-                                    val started = SystemClock.uptimeMillis()
-                                    dec.decodeNext().also {
-                                        logcat(LogPriority.DEBUG) {
-                                            "Decoded frame ${it.index} of $name in " +
-                                                "${SystemClock.uptimeMillis() - started} ms"
-                                        }
-                                    }
-                                } else {
-                                    null
-                                }
-                                f?.let { AnimationFrame(it.image, it.duration) { it.close() } }
-                            }
-                        }
+                        // Preloaded far from the screen: give the decoder back right away.
+                        currentPage?.let { balanceAnimations(it) }
                     }
                     noteIfLone(page)
                     viewerState.invalidate()
@@ -1645,6 +1630,159 @@ open class WebGpuViewer(
             secondFrame?.close()
             // Nothing took it, normally or not. A preview's image belongs to its page either way.
             orphan?.let { ImagePage.ImageSingle(it).cleanup() }
+        }
+    }
+
+    internal class PageAnimation(val image: ImagePage.ImageSingle, val firstDuration: Int) {
+        /** True while a decoder is held for [image]. */
+        var playing = false
+
+        /** True while a new decoder is being opened. */
+        var resuming = false
+
+        /** Frees the playing loop's decoder. Safe to call twice and from any thread. */
+        var release: () -> Unit = {}
+
+        /** The last freeze's release, which a resume waits for. Under [lock]. */
+        var releasing: Job? = null
+    }
+
+    /** Loops [dec] on [animation]'s image, which owns the decoder from here on. Call under [lock]. */
+    private fun startAnimation(
+        page: ViewerReaderPage,
+        animation: PageAnimation,
+        dec: ImageDecoder,
+        firstAhead: ImageDecoder.Frame?,
+    ) {
+        var ahead = firstAhead
+        val name = pageName(page)
+        // Guards the decoder: it can be freed from outside the loop.
+        val gate = Any()
+        var closed = false
+        val release = {
+            synchronized(gate) {
+                if (!closed) {
+                    closed = true
+                    try {
+                        ahead?.close()
+                    } finally {
+                        ahead = null
+                        dec.close()
+                    }
+                }
+            }
+        }
+        animation.release = release
+        animation.playing = true
+        animation.image.animate(animation.firstDuration, release) {
+            withContext(animationDispatcher) {
+                synchronized(gate) {
+                    if (closed) return@synchronized null
+                    val f = ahead?.also { ahead = null } ?: if (dec.hasNext) {
+                        val started = SystemClock.uptimeMillis()
+                        dec.decodeNext().also {
+                            logcat(LogPriority.DEBUG) {
+                                "Decoded frame ${it.index} of $name in ${SystemClock.uptimeMillis() - started} ms"
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                    f?.let { AnimationFrame(it.image, it.duration) { it.close() } }
+                }
+            }
+        }
+    }
+
+    /**
+     * Holds decoders only for animated pages on or next to the screen. The others keep showing a
+     * still of the same size, so nothing moves, and get a new decoder when they come back.
+     */
+    private fun balanceAnimations(current: ViewerPage) {
+        synchronized(lock) {
+            pageCache.values.forEach { page ->
+                if (page !is ViewerReaderPage) return@forEach
+                val animation = page.animation ?: return@forEach
+                if (animation.image !== page.imagePage || animation.image.destroyed) return@forEach
+
+                val near = animation.image.isOnScreen || isNextTo(current, page.page)
+                if (near && !animation.playing && !animation.resuming) {
+                    resumeAnimation(page, animation)
+                } else if (!near && animation.playing) {
+                    // Replacing the loop releases its decoder and second texture.
+                    animation.image.animate(animation.firstDuration) { null }
+                    // A loop cancelled before it first ran never calls its release, so do it here too.
+                    val release = animation.release
+                    animation.release = {}
+                    animation.playing = false
+                    animation.releasing = scope.launch(animationDispatcher) { release() }
+                }
+            }
+        }
+    }
+
+    /** True if [page] is [current] or directly beside it, including across a chapter boundary. */
+    private fun isNextTo(current: ViewerPage, page: ReaderPage): Boolean {
+        val chapterId = page.chapter.chapter.id
+        val isFirst = page.index == 0
+        val isLast = page.index == page.chapter.pages?.lastIndex
+        return when (current) {
+            is ViewerReaderPage -> {
+                val reading = current.page
+                if (reading.chapter.chapter.id == chapterId) {
+                    abs(reading.index - page.index) <= 1
+                } else {
+                    (
+                        isFirst && current.nextChapter?.chapter?.id == chapterId &&
+                            reading.index == reading.chapter.pages?.lastIndex
+                        ) ||
+                        (isLast && current.prevChapter?.chapter?.id == chapterId && reading.index == 0)
+                }
+            }
+            is ViewerTransitionPage ->
+                (isLast && current.prevChapter?.chapter?.id == chapterId) ||
+                    (isFirst && current.nextChapter?.chapter?.id == chapterId)
+            else -> false
+        }
+    }
+
+    /** Opens a new decoder for a page [balanceAnimations] froze. Call under [lock]. */
+    private fun resumeAnimation(page: ViewerReaderPage, animation: PageAnimation) {
+        val stream = page.page.stream ?: return
+        animation.resuming = true
+        val releasing = animation.releasing
+        scope.launch(animationDispatcher) {
+            var dec: ImageDecoder? = null
+            try {
+                // Never two decoders for one page.
+                releasing?.join()
+                if (synchronized(lock) { !pageInCache(page) }) return@launch
+                val opened = stream().use { ImageDecoder.open(it) }
+                dec = opened
+                // Frame 0 is the still already showing, so the loop carries on from frame 1.
+                opened.decodeNext().close()
+                synchronized(lock) {
+                    val stillWanted = pageInCache(page) && page.imagePage === animation.image &&
+                        !animation.image.destroyed &&
+                        (animation.image.isOnScreen || currentPage?.let { isNextTo(it, page.page) } == true)
+                    if (stillWanted) {
+                        startAnimation(page, animation, opened, null)
+                        dec = null
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "resumeAnimation: ${e.message}" }
+            } catch (e: OutOfMemoryError) {
+                logcat(LogPriority.WARN) { "Not enough memory to resume ${pageName(page)}" }
+            } finally {
+                try {
+                    dec?.close()
+                } finally {
+                    synchronized(lock) { animation.resuming = false }
+                }
+            }
         }
     }
 
@@ -1861,6 +1999,8 @@ open class WebGpuViewer(
 
         cachedPage.next?.let { preloadPage(it, prioritize = true) }
         preloadPage(cachedPage, prioritize = true)
+
+        balanceAnimations(cachedPage)
     }
 
     /**
