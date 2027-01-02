@@ -8,6 +8,7 @@ import kotlin.math.min
 data class ContentBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 private const val INK_DELTA = 24
+private const val EDGE_INSET = 2
 private const val MAX_ANALYSIS_WIDTH = 1200
 
 private class Box(var left: Int, var top: Int, var right: Int, var bottom: Int, var area: Int, var parts: Int = 1) {
@@ -55,15 +56,16 @@ fun findContentBounds(width: Int, height: Int, luma: (x: Int, y: Int) -> Int): C
     val w = width / step
     val h = height / step
 
-    // Background: the most common brightness on the outer ring of the page
+    // Background: the most common brightness on a ring just inside the page. The outermost
+    // pixels are skipped, as a dark hairline there would outvote a plain margin
     val histogram = IntArray(256)
-    for (x in 0 until width) {
-        histogram[luma(x, 0)]++
-        histogram[luma(x, height - 1)]++
+    for (x in EDGE_INSET until width - EDGE_INSET) {
+        histogram[luma(x, EDGE_INSET)]++
+        histogram[luma(x, height - 1 - EDGE_INSET)]++
     }
-    for (y in 0 until height) {
-        histogram[luma(0, y)]++
-        histogram[luma(width - 1, y)]++
+    for (y in EDGE_INSET until height - EDGE_INSET) {
+        histogram[luma(EDGE_INSET, y)]++
+        histogram[luma(width - 1 - EDGE_INSET, y)]++
     }
     val background = histogram.indices.maxBy { histogram[it] }
 
