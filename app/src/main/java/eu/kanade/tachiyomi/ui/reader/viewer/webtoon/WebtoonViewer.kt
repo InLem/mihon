@@ -90,6 +90,16 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     /** Animated pages kept off screen, oldest first; released first when an allocation fails. */
     val offScreenAnimated = LinkedHashSet<WebtoonPageHolder>()
 
+    /** Keeps only the latest few animations, without limiting how many still pages are kept. */
+    fun keepAnimatedOffScreen(holder: WebtoonPageHolder) {
+        offScreenAnimated.add(holder)
+        while (offScreenAnimated.size > MAX_OFF_SCREEN_ANIMATED) {
+            val oldest = offScreenAnimated.first()
+            offScreenAnimated.remove(oldest)
+            oldest.releaseForMemory()
+        }
+    }
+
     private val webtoonItems = WebtoonItems()
 
     /**
@@ -312,4 +322,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 }
 
 // Release off-screen page holders instead of keeping their decoded images in the view cache.
-private const val RECYCLER_VIEW_CACHE_SIZE = 40
+private const val RECYCLER_VIEW_CACHE_SIZE = 200
+
+// Animated pages have their own limit, as their data lives in the much smaller Java heap.
+private const val MAX_OFF_SCREEN_ANIMATED = 4
