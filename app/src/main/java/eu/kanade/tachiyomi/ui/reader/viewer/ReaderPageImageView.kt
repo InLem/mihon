@@ -23,7 +23,6 @@ import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.os.postDelayed
 import androidx.core.view.isVisible
 import coil3.asDrawable
-import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.Disposable
@@ -88,6 +87,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private var stripRequest: Disposable? = null
+
+    private var animatedRequest: Disposable? = null
 
     private var config: Config? = null
 
@@ -241,9 +242,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
             when (it) {
                 is SubsamplingScaleImageView -> it.recycle()
                 is AppCompatImageView -> {
-                    // Stop animation, cancel its Coil request, and release the decoded drawable.
+                    // The request has a lambda target, so the view's own dispose() doesn't reach it.
+                    animatedRequest?.dispose()
+                    animatedRequest = null
                     (it.drawable as? Animatable)?.stop()
-                    it.dispose()
                     it.setImageDrawable(null)
                 }
                 is WebtoonStripImageView -> it.recycle()
@@ -499,7 +501,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             .crossfade(false)
             .build()
-        context.imageLoader.enqueue(request)
+        animatedRequest?.dispose()
+        animatedRequest = context.imageLoader.enqueue(request)
     }
 
     private fun Int.getSystemScaledDuration(): Int {
